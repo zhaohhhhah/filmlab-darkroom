@@ -17,7 +17,7 @@ function stockChoices(){
  }
 }
 
-let source=null,sourceName='',compareChoice='print',exportPaperSurface=true,revision=0,busy=false,loadId=0;
+let source=null,sourceName='',compareChoice='print',exportPaperSurface=true,revision=0,busy=false,loadId=0;let negativeOriginal=null,negativeCal=null,negativeBaseRect=null,negativeImageRect=null,negativePick='base',negativePointer=null,exportKind='png';
 let paperLedger=PaperLedger.empty();const paperPrices=new Map();
 const paperMoney=n=>'¥'+n.toFixed(2);
 const PAPER_FINISHES={
@@ -73,7 +73,7 @@ function calibrateFrontier(film,scan){
  const feat=s=>{const [a,b,c]=s.map((v,k)=>v-mid[k]);return[1,a,b,c,a*a,b*b,c*c,a*b,a*c,b*c];},n=10,A=Array.from({length:n},()=>Array(n).fill(0)),B=Array.from({length:3},()=>Array(n).fill(0));
  for(const r of levels)for(const g of levels)for(const b of levels){const d=M.densities(film,[r,g,b]),f=feat(scan(d));for(let i=0;i<n;i++){for(let j=0;j<n;j++)A[i][j]+=f[i]*f[j];for(let k=0;k<3;k++)B[k][i]+=f[i]*(d[k]-reference[k]);}}
  for(let i=1;i<n;i++)A[i][i]+=.01;const coefficients=B.map(b=>solveDensityFit(A,b));
- return d=>{const f=feat(scan(d));return coefficients.map((row,k)=>M.clamp(row.reduce((v,c,i)=>v+c*f[i],reference[k]),lo[k],hi[k]));};
+ const applyRaw=raw=>{const f=feat(raw);return coefficients.map((row,k)=>M.clamp(row.reduce((v,c,i)=>v+c*f[i],reference[k]),lo[k],hi[k]));};const fn=d=>applyRaw(scan(d));fn.applyRaw=applyRaw;return fn;
 }
 function model(fKey,sKey,mode='corrected'){
  const film=P.films[fKey],rawKey=fKey+':'+sKey;if(!scanCache.has(rawKey))scanCache.set(rawKey,M.scanModel(film,sKey,P.frontierWeights));
@@ -85,7 +85,7 @@ function scanChroma(rgb,gain=1){if(!Number.isFinite(gain)||gain===1)return rgb;c
 const scannerGammaPrefs=new Map();try{const raw=JSON.parse(localStorage.getItem("FilmLabScanGamma")||"{}");for(const [key,v] of Object.entries(raw))if(M.SCANNERS[key]&&Number.isFinite(v)&&v>=.5&&v<=3)scannerGammaPrefs.set(key,v);}catch{}
 function updateScanGamma(){const key=scanSel.value,g=scannerGammaPrefs.get(key)??1;$('scanGamma').value=String(g);$('scanGammaVal').textContent=g===1?"1.00（线性）":g.toFixed(2);}
 function saveScanGamma(g){scannerGammaPrefs.set(scanSel.value,g);try{localStorage.setItem("FilmLabScanGamma",JSON.stringify(Object.fromEntries(scannerGammaPrefs)));}catch{}updateScanGamma();}
-function settings(){return {filmKey:films.value,ev:+$('ev').value,grain:+$('grain').value,halation:$('halation').checked,couplers:$('couplers').checked&&FilmLabSpectral.supportsFilm(films.value),scanEV:+$('scanEV').value,contrast:+$('contrast').value,scanTone:$('scanTone').value,scanColor:$('scanColor').value,scanSaturation:+$('scanSaturation').value,negative:$('negative').checked,format:positiveStock()&&!slideStock()?null:$('filmFormat').value}}
+function settings(){return {filmKey:films.value,ev:+$('ev').value,grain:+$('grain').value,halation:$('halation').checked,couplers:$('couplers').checked&&FilmLabSpectral.supportsFilm(films.value),filmEngine:!source?.negativeRGB&&FilmLabSpectralFilm.supportsFilm(films.value)?$('filmEngine').value:'legacy',pushPull:+$('pushPull').value,developerTime:+$('developerTime').value,dirDiffusion:$('dirDiffusion').checked,scanEV:+$('scanEV').value,contrast:+$('contrast').value,scanTone:$('scanTone').value,scanColor:$('scanColor').value,scanSaturation:+$('scanSaturation').value,negative:$('negative').checked,format:positiveStock()&&!slideStock()?null:$('filmFormat').value}}
 function updateHeadControls(reset=false){const h=M.headProfile($('headRef').value);['c','m','y'].forEach((id,i)=>{const el=$(id);el.max=h.max[i];if(reset)el.value=0;});$('ringStepCaption').textContent='色彩步进 ('+h.unit+')';}
 function validHeadForFormat(format){const el=$('headRef');for(const o of el.options)o.disabled=!M.headSupportsFormat(o.value,format);if(el.selectedOptions[0]?.disabled){el.value='generic';updateHeadControls(true);}else updateHeadControls();}
 function present(){if(M.scannerSupportsFormat){const format=negativeJob?.opts.format||$('filmFormat').value;for(const o of scanSel.options)o.disabled=!M.scannerSupportsFormat(o.value,format);if(scanSel.selectedOptions[0]?.disabled)scanSel.value='x5';}updateScanGamma();const f=P.films[films.value],s=M.SCANNERS[scanSel.value],p=settings();const format=negativeJob?.opts.format||$('filmFormat').value;for(const o of $('lens').options)o.disabled=!M.lensSupportsFormat(o.value,format);if($('lens').selectedOptions[0]?.disabled)$('lens').value=M.defaultLens(format);validHeadForFormat(format);
@@ -118,8 +118,8 @@ function makeDemo(){const c=document.createElement('canvas');c.width=1100;c.heig
  for(let i=0;i<16;i++){const v=Math.round(255*i/15);ctx.fillStyle='rgb('+v+','+v+','+v+')';ctx.fillRect(24+i*66,610,65,38);}return c;}
 function fit(img,limit){const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height,s=Math.min(1,limit/Math.max(w,h));return [Math.max(1,Math.round(w*s)),Math.max(1,Math.round(h*s))];}
 function rawXYZ(img,x,y,w,h){const sx=Math.min(img.width-1,Math.floor((x+.5)*img.width/w)),sy=Math.min(img.height-1,Math.floor((y+.5)*img.height/h)),i=(sy*img.width+sx)*3,p=img.pixels;return [p[i]/65535,p[i+1]/65535,p[i+2]/65535];}
-function drawSource(canvas,img,limit,display=true){const [w,h]=fit(img,limit);canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d',{willReadFrequently:true});if(img.pixels){if(display){const im=ctx.createImageData(w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const native=rawXYZ(img,x,y,w,h),xyz=img.native?img.previewMatrix.map(row=>row[0]*native[0]+row[1]*native[1]+row[2]*native[2]):native,rgb=M.xyzToRGB(xyz),i=(y*w+x)*4;for(let k=0;k<3;k++)im.data[i+k]=255*M.clamp(M.linearToSrgb(rgb[k]));im.data[i+3]=255;}ctx.putImageData(im,0,0);}return ctx;}ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);ctx.drawImage(img,0,0,w,h);return ctx;}
-function exposureAt(img,a,i,x,y,w,h,fkey){if(img.pixels){let xyz=rawXYZ(img,x,y,w,h);if(img.native && img.cameraFit?.[fkey]){const mat=img.cameraFit[fkey];return mat.map(row=>Math.max(0,row[0]*xyz[0]+row[1]*xyz[1]+row[2]*xyz[2]));}if(img.native)xyz=img.previewMatrix.map(row=>row[0]*xyz[0]+row[1]*xyz[1]+row[2]*xyz[2]);return M.filmExposure(fkey,xyz,FILM_SPECTRAL);}return M.filmExposure(fkey,M.rgbToXYZ([a[i],a[i+1],a[i+2]].map(v=>M.srgbToLinear(v/255))),FILM_SPECTRAL);}
+function drawSource(canvas,img,limit,display=true){const [w,h]=fit(img,limit);canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d',{willReadFrequently:true});if(img.pixels){if(display){const im=ctx.createImageData(w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const native=rawXYZ(img,x,y,w,h),xyz=img.native?img.previewMatrix.map(row=>row[0]*native[0]+row[1]*native[1]+row[2]*native[2]):native,rgb=img.negativeRGB?native:M.xyzToRGB(xyz),i=(y*w+x)*4;for(let k=0;k<3;k++)im.data[i+k]=255*M.clamp(M.linearToSrgb(rgb[k]));im.data[i+3]=255;}ctx.putImageData(im,0,0);}return ctx;}ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);ctx.drawImage(img,0,0,w,h);return ctx;}
+function exposureAt(img,a,i,x,y,w,h,fkey,spectral=null){if(img.pixels){let xyz=rawXYZ(img,x,y,w,h);if(img.native && img.cameraFit?.[fkey]){const mat=img.cameraFit[fkey];return mat.map(row=>Math.max(0,row[0]*xyz[0]+row[1]*xyz[1]+row[2]*xyz[2]));}if(img.native)xyz=img.previewMatrix.map(row=>row[0]*xyz[0]+row[1]*xyz[1]+row[2]*xyz[2]);return spectral?spectral.exposeXYZ(xyz):M.filmExposure(fkey,xyz,FILM_SPECTRAL);}const xyz=M.rgbToXYZ([a[i],a[i+1],a[i+2]].map(v=>M.srgbToLinear(v/255)));return spectral?spectral.exposeXYZ(xyz):M.filmExposure(fkey,xyz,FILM_SPECTRAL);}
 function pause(){return new Promise(resolve=>setTimeout(resolve,0))}
 function sourceDimensions(img){return {sourceWidth:img.naturalWidth||img.width,sourceHeight:img.naturalHeight||img.height};}
 function geomFor(img,opts,paper=opts.paper){return M.projectionGeometry({format:opts.format||'35',paperSize:'8x10',...sourceDimensions(img),...paper});}
@@ -195,9 +195,9 @@ async function saveIccProfile(key){const profile=localScannerICC.get(key);if(!pr
 async function deleteIccProfile(key){const db=await openIccDB();if(!db)return false;return new Promise(resolve=>{try{const tx=db.transaction('profiles','readwrite');tx.objectStore('profiles').delete(key);tx.oncomplete=()=>resolve(true);tx.onerror=tx.onabort=()=>resolve(false);}catch{resolve(false);}});}
 async function restoreIccLibrary(){const db=await openIccDB();if(db){try{const rows=await new Promise((resolve,reject)=>{const r=db.transaction('profiles','readonly').objectStore('profiles').getAll();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});for(const row of rows){try{if(localScannerICC.has(row.key))continue;const profile=readScannerICC(row.bytes);if(!scannerICCMatches(profile,row.key))continue;Object.assign(profile,{bytes:row.bytes,gamma:row.gamma===1?1:2.2,stored:true});localScannerICC.set(row.key,profile);iccEnabled.set(row.key,!!row.enabled);}catch{}}}catch{}}
  iccLibraryReady=true;updateICCUI();}
-function updateICCUI(){const key=scanSel.value,profile=localScannerICC.get(key),sel=$('scannerICCMode'),enabled=!!profile&&!!iccEnabled.get(key)&&!monoStock();
+function updateICCUI(){const key=scanSel.value,profile=localScannerICC.get(key),sel=$('scannerICCMode'),enabled=!!profile&&!!iccEnabled.get(key)&&!monoStock()&&!source?.negativeRGB;
  const optionsKey=key+'|'+(profile?.name||'');if(sel.dataset.key!==optionsKey){sel.replaceChildren(new Option('模拟扫描配置','model'));if(profile)sel.add(new Option(profile.name+' · 实验','icc'));sel.dataset.key=optionsKey;}
- sel.value=enabled?'icc':'model';sel.disabled=busy||!profile||monoStock();$('importScannerICC').disabled=busy;$('importIccAtIntake').disabled=busy;
+ sel.value=enabled?'icc':'model';sel.disabled=busy||!profile||monoStock()||!!source?.negativeRGB;$('importScannerICC').disabled=busy;$('importIccAtIntake').disabled=busy;
  $('removeScannerICC').disabled=busy||!profile;$('removeScannerICC').classList.toggle('hide',!profile);
  $('scannerICCOptions').classList.toggle('hide',!enabled);$('scannerICCGamma').disabled=busy||!enabled;if(profile)$('scannerICCGamma').value=String(profile.gamma);
  const saved=[...localScannerICC.values()].filter(p=>p.stored).length;
@@ -209,7 +209,7 @@ $('scannerICCFile').onchange=async()=>{const files=[...$('scannerICCFile').files
 $('scannerICCMode').onchange=async()=>{const key=scanSel.value;if(!localScannerICC.has(key))return;iccEnabled.set(key,$('scannerICCMode').value==='icc');updateControls();if(!await saveIccProfile(key))setStatus('此选择仅本次会话保存');updateICCUI();};
 $('scannerICCGamma').onchange=async()=>{const key=scanSel.value,p=localScannerICC.get(key);if(p){p.gamma=Number($('scannerICCGamma').value);updateControls();if(!await saveIccProfile(key))setStatus('此编码选择仅本次会话保存');updateICCUI();}};
 $('removeScannerICC').onclick=async()=>{const key=scanSel.value,p=localScannerICC.get(key);if(busy||!p)return;if(!confirm('从这台浏览器移除 '+p.name+'？不会删除你电脑上的原始 ICC。'))return;const ok=await deleteIccProfile(key);if(!ok&&p.stored){setStatus('本机存储删除失败，请重试');return;}localScannerICC.delete(key);iccEnabled.delete(key);updateControls();setStatus('已移除 ICC · 恢复模拟扫描配置');};
-function selectedScannerICC(){const p=localScannerICC.get(scanSel.value);if(!p||!iccEnabled.get(scanSel.value)||monoStock())return null;const {bytes,stored,...profile}=p;return {...profile};}
+function selectedScannerICC(){const p=localScannerICC.get(scanSel.value);if(!p||!iccEnabled.get(scanSel.value)||monoStock()||source?.negativeRGB)return null;const {bytes,stored,...profile}=p;return {...profile};}
 function iccEncoded(d,p){return d.map(v=>M.clamp(10**(-Math.max(0,v)/p.gamma)));}
 function iccDensityModel(raw,p){return d=>p.wideLinear(iccEncoded(raw(d),p)).map(v=>-Math.log10(Math.max(1e-6,v)));}
 function iccPositive(d,p){const lin=p.rgbLinear(iccEncoded(d,p)),Y=M.clamp(.2126*lin[0]+.7152*lin[1]+.0722*lin[2]),chroma=lin.map(v=>v-Y);let a=1;for(const v of chroma){if(v>0)a=Math.min(a,(1-Y)/v);else if(v<0)a=Math.min(a,-Y/v);}return chroma.map(v=>M.clamp(M.linearToSrgb(Y+Math.max(0,a)*v)));}
@@ -242,42 +242,89 @@ function scanAutoColor(rgb,cal,contrast=1,ev=0){
  return scaled.map(x=>M.clamp(M.linearToSrgb(targetY+(x-targetY)*chroma)));
 }
 
+const filmSpatialCache=new WeakMap(),spectralScannerCal=new Map();
+let spectralFrontierWeights=null;
+function frontierWeights81(f){if(!spectralFrontierWeights)spectralFrontierWeights=P.frontierWeights.map(row=>FILMLAB_SPECTRAL_OPEN.pack.wavelengths.map(w=>w<f.wavelengths[0]||w>f.wavelengths.at(-1)?0:M.interp(f.wavelengths,row,w)));return spectralFrontierWeights;}
+async function spatialCorrection(img,dev,opts,crop,physical,exposureAtUV){
+ if(!dev||!opts.dirDiffusion||!opts.couplers)return null;
+ const sw=sourceDimensions(img).sourceWidth*crop.w,sh=sourceDimensions(img).sourceHeight*crop.h,factor=Math.min(1,1100/Math.max(sw,sh)),w=Math.max(1,Math.round(sw*factor)),h=Math.max(1,Math.round(sh*factor));
+ const key=JSON.stringify([opts.filmKey,opts.ev,opts.couplers,opts.pushPull,opts.developerTime,opts.dirDiffusion,opts.halation,opts.format,crop,w,h]);
+ const previous=filmSpatialCache.get(img);if(previous?.key===key)return previous;
+ const e=new Float32Array(w*h*3);
+ for(let y=0;y<h;y++){for(let x=0;x<w;x++)e.set(exposureAtUV((x+.5)/w,(y+.5)/h),(y*w+x)*3);if(y%40===0)await pause();}
+ const d=dev.developField(e,w,h,{filmWidthMM:physical.width,filmHeightMM:physical.height});
+ for(let i=0;i<w*h;i++){const j=i*3,p=dev.develop([e[j],e[j+1],e[j+2]]);for(let k=0;k<3;k++)d[j+k]-=p[k];}
+ const o={key,w,h,d};filmSpatialCache.set(img,o);return o;
+}
+function sampleSpatial(field,u,v){if(!field)return [0,0,0];const {w,h,d}=field,x=M.clamp(u*w-.5,0,w-1),y=M.clamp(v*h-.5,0,h-1),a=Math.floor(x),b=Math.floor(y),c=Math.min(w-1,a+1),e=Math.min(h-1,b+1),fx=x-a,fy=y-b;return [0,1,2].map(k=>((1-fx)*d[(b*w+a)*3+k]+fx*d[(b*w+c)*3+k])*(1-fy)+((1-fx)*d[(e*w+a)*3+k]+fx*d[(e*w+c)*3+k])*fy);}
 async function renderTo(canvas,img,limit,key,opts,token,exporting=false){
  const {sourceWidth,sourceHeight}=sourceDimensions(img),crop=filmCrop(img,opts),paper=opts.paper,g=paper?geomFor(img,opts,paper):null;
  let w,h;
  if(paper){const dim=M.outputSize(g,Math.min(limit,Math.max(sourceWidth,sourceHeight)));w=dim.width;h=dim.height;}
  else{const r=Math.min(1,limit/Math.max(sourceWidth*crop.w,sourceHeight*crop.h));w=Math.max(1,Math.round(sourceWidth*crop.w*r));h=Math.max(1,Math.round(sourceHeight*crop.h*r));}
- canvas.width=w;canvas.height=h;
+ canvas.width=w;canvas.height=h;canvas.dataset.compute='CPU';delete canvas.filmRGB16;
  const ctx=canvas.getContext('2d',{willReadFrequently:true}),im=ctx.createImageData(w,h),outBytes=im.data;
+ const high=opts.output16?new Uint16Array(w*h*3):null;if(high)canvas.filmRGB16=high;
  let input,sw=sourceWidth,sh=sourceHeight;
  if(!img.pixels){const sample=document.createElement('canvas');const scale=Math.min(1,Math.max(limit,1100)/Math.max(sw,sh));sw=Math.max(1,Math.round(sw*scale));sh=Math.max(1,Math.round(sh*scale));sample.width=sw;sample.height=sh;const c=sample.getContext('2d',{willReadFrequently:true});c.drawImage(img,0,0,sw,sh);input=c.getImageData(0,0,sw,sh).data;}
- const fKey=opts.filmKey||films.value,f=P.films[fKey],rawScan=paper||f.direct?null:model(fKey,key,opts.icc?'raw':opts.scanColor),scan=rawScan&&opts.icc&&!opts.negative?iccDensityModel(rawScan,opts.icc):rawScan,rawRef=M.densities(f,[.18,.18,.18]),ref=scan?scan(rawRef):rawRef,tone=scan&&!opts.negative&&opts.scanTone!=='flat'?M.makeScanTone(f,scan):null;
+ const fKey=opts.filmKey||films.value,f=P.films[fKey],real=!!img.negativeRGB&&!!opts.realNegative,dev=!real&&opts.filmEngine==='spectral'?FilmLabSpectralFilm.prepare(fKey,opts):null;
+ let scan=null,spectralScan=null,rawRef=M.densities(f,[.18,.18,.18]),ref=rawRef,tone=null;
+ if(!paper&&!f.direct&&!real){
+   if(dev){const weights=key==='frontier'?frontierWeights81(f):undefined,base=q=>dev.sensorDensity(q,weights).map(v=>M.quantizedDensity(v,M.SCANNERS[key]));
+     const legacyRaw=d=>base(dev.fromLegacy(d));let adjust=v=>v;
+     if(opts.icc)adjust=iccDensityModel(v=>v,opts.icc);
+     else if(key==='frontier'&&opts.scanColor!=='raw'){const ck=fKey+'|spectral|frontier';if(!spectralScannerCal.has(ck))spectralScannerCal.set(ck,calibrateFrontier(f,legacyRaw).applyRaw);adjust=spectralScannerCal.get(ck);}
+     spectralScan=q=>adjust(base(q));scan=d=>spectralScan(dev.fromLegacy(d));
+   }else{const raw=model(fKey,key,opts.icc?'raw':opts.scanColor);scan=opts.icc&&!opts.negative?iccDensityModel(raw,opts.icc):raw;}
+   ref=scan(rawRef);tone=!opts.negative&&opts.scanTone!=='flat'?M.makeScanTone(f,scan):null;
+ }
  const physical=filmPhysicalSize(img,opts),dx=paper?g.paperWidth/w/g.magnification:physical.width/w,dy=paper?g.paperHeight/h/g.magnification:physical.height/h;
  const addGrain=M.createEmulsionGrain(fKey,f,opts.grain,dx,dy);
- const halo=await emulsionHalo(img,opts,crop,physical,token,exporting);if(!exporting&&token!==revision)return false;
+ const halo=real?null:await emulsionHalo(img,opts,crop,physical,token,exporting);if(!exporting&&token!==revision)return false;
+ function exposureAtUV(fu,fv){const u=crop.x+fu*crop.w,v=crop.y+fv*crop.h,sx=Math.max(0,Math.min(sw-1,Math.floor(u*sw))),sy=Math.max(0,Math.min(sh-1,Math.floor(v*sh))),i=(sy*sw+sx)*4;
+   let e=exposureAt(img,input,i,sx,sy,sw,sh,fKey,dev);
+   if(halo)e=M.applyHalation(e,M.sampleHalation(halo.field,halo.w,halo.h,fu,fv),halo.profile,halo.gain);
+   return e;
+ }
+ const field=await spatialCorrection(img,dev,opts,crop,physical,exposureAtUV);if(!exporting&&token!==revision)return false;
  const fields=paper?maskField(opts.masks||[],w,h):null;
- const sigma=paper?M.focusSigmaPx(paper,g,w,h):0, transmissions=sigma>.1?new Float32Array(w*h*3):null;
- const spectrum=paper?.engine==='spectral'?FilmLabSpectral.renderPaper(fKey,paper):null;const white=paper?(spectrum?.white||M.paperUnexposed(paper)):null;const printPixel=(d,seconds)=>spectrum?spectrum.pixel(d,seconds):M.paperPixel(d,rawRef,paper,seconds);
+ const sigma=paper?M.focusSigmaPx(paper,g,w,h):0,transmissions=sigma>.1?new Float32Array(w*h*3):null;
+ const spectrum=paper?.engine==='spectral'?FilmLabSpectral.renderPaper(fKey,paper,!!dev):null;
+ const white=paper?(spectrum?.white||M.paperUnexposed(paper)):null;
+ const printPixel=(d,seconds)=>spectrum?spectrum.pixel(d,seconds):M.paperPixel(dev?dev.toLegacy(d):d,rawRef,paper,seconds);
+ let gpuReady=false;if(spectrum?.gpu&&paper.computeMode!=='cpu'&&w*h<=4194304){try{gpuReady=await FilmLabWebGPU.isAvailable();}catch{}}
+ const gpuD=paper&&gpuReady?new Float32Array(w*h*3):null,gpuWhite=gpuD?new Uint8Array(w*h):null;
  const inside=paper?new Uint8Array(w*h):null;
  function pixel(x,y){
-  const u=(x+.5)/w,v=(y+.5)/h;
-  const loc=paper?M.mapPaperUV(g,u,v):{u:crop.x+u*crop.w,v:crop.y+v*crop.h,inside:true};
-  if(!loc.inside)return null;
-  const sx=Math.max(0,Math.min(sw-1,Math.floor(loc.u*sw))),sy=Math.max(0,Math.min(sh-1,Math.floor(loc.v*sh))),i=(sy*sw+sx)*4;
+  const u=(x+.5)/w,v=(y+.5)/h,loc=paper?M.mapPaperUV(g,u,v):{u:crop.x+u*crop.w,v:crop.y+v*crop.h,inside:true};if(!loc.inside)return null;
   const fu=(loc.u-crop.x)/crop.w,fv=(loc.v-crop.y)/crop.h;
-  let exposure=exposureAt(img,input,i,sx,sy,sw,sh,fKey);
-  if(halo)exposure=M.applyHalation(exposure,M.sampleHalation(halo.field,halo.w,halo.h,fu,fv),halo.profile,halo.gain);
+  if(real){const rgb=FilmLabNegative.sample(img,loc.u,loc.v);return paper?FilmLabNegative.legacyDensity(rgb,opts.negativeCal,f):rgb;}
+  let exposure=exposureAtUV(fu,fv);
+  if(dev){
+   let conc=dev.develop(exposure);if(field){const correction=sampleSpatial(field,fu,fv);conc=dev.clipConcentrations(conc.map((v,k)=>v+correction[k]));}
+   if(opts.grain>0){const proxy=dev.toLegacy(conc),grain=addGrain(proxy,fu*physical.width,fv*physical.height),a=dev.fromLegacy(proxy),b=dev.fromLegacy(grain);conc=dev.clipConcentrations(conc.map((v,k)=>v+b[k]-a[k]));}return conc;
+  }
   if(opts.couplers)exposure=FilmLabSpectral.coupledExposure(fKey,exposure,opts.ev);const d=M.densities(f,exposure,opts.ev);
   return addGrain(d,fu*physical.width,fv*physical.height);
  }
- const write=(i,out)=>{outBytes[i]=255*M.clamp(out[0]);outBytes[i+1]=255*M.clamp(out[1]);outBytes[i+2]=255*M.clamp(out[2]);outBytes[i+3]=255;};
+ function write(n,out){const i=n*4;for(let k=0;k<3;k++){const v=M.clamp(out[k]);outBytes[i+k]=255*v;if(high)high[n*3+k]=Math.round(65535*v);}outBytes[i+3]=255;}
+ function printSample(n,d){if(gpuD){if(d)gpuD.set(d,n*3);else gpuWhite[n]=1;}else write(n,d?printPixel(d,fields?fields[n]:0):white);}
  for(let y=0;y<h;y++){if(!exporting&&token!==revision)return false;
- for(let x=0;x<w;x++){const n=y*w+x,d=pixel(x,y);if(paper)inside[n]=d?1:0;
- if(transmissions){if(d)for(let k=0;k<3;k++)transmissions[n*3+k]=10**(-d[k]);continue;}
- if(!d){write(n*4,white);continue;}
- let out;if(f.direct){let ds=d;if(f.slide&&opts.slideScan)ds=d.map(v=>M.quantizedDensity(v,M.SCANNERS[key]));out=f.slide&&opts.slideScan&&opts.icc?iccPositive(ds,opts.icc):ds.map(v=>M.clamp(M.linearToSrgb(10**(-v))));if(f.slide&&opts.slideScan)out=scanAutoColor(out,opts.scanTone==='auto'?opts.scanAuto:null,opts.contrast,opts.scanEV);}else if(paper)out=printPixel(d,fields?fields[n]:0);else{const sc=scan(d);out=opts.negative?sc.map(v=>M.linearToSrgb(10**(-v))):(tone?(opts.scanTone==='auto'?scanAutoColor(M.positiveCalibrated(sc,tone,1,0),opts.scanAuto,opts.contrast,opts.scanEV):M.positiveCalibrated(sc,tone,opts.contrast,opts.scanEV)):M.positive(sc,ref,opts.contrast,opts.scanEV));}if(!paper&&!opts.negative&&(!f.direct||opts.slideScan)){if(!f.mono)out=scanChroma(out,opts.scanSaturation);out=scanOutputGamma(out,opts.scanGamma);}write(n*4,out);}
- if(y%50===0){if(exporting&&canvas!==$('right')&&w>1100)$('status').textContent='本地计算 '+Math.round(100*y/h)+'%';await pause();}}
- if(transmissions){const blurred=M.blurTransmittance(transmissions,w,h,sigma);for(let n=0;n<w*h;n++){const d=[0,1,2].map(k=>-Math.log10(Math.max(1e-12,blurred[n*3+k])));write(n*4,inside[n]||blurred[n*3]+blurred[n*3+1]+blurred[n*3+2]>1e-6?printPixel(d,fields?fields[n]:0):white);}}
+  for(let x=0;x<w;x++){const n=y*w+x,d=pixel(x,y);if(paper)inside[n]=d?1:0;
+   if(transmissions){if(d)for(let k=0;k<3;k++)transmissions[n*3+k]=10**(-d[k]);continue;}
+   if(paper){printSample(n,d);continue;}
+   if(!d){write(n,[0,0,0]);continue;}
+   let out;
+   if(real){out=opts.negative?FilmLabNegative.previewRGB(d):FilmLabNegative.positive(d,opts.negativeCal,{gamma:1,contrast:1,exposure:0});if(!opts.negative)out=scanAutoColor(out,opts.scanTone==='auto'?opts.scanAuto:null,opts.contrast,opts.scanEV);}
+   else if(f.direct){let ds=d;if(f.slide&&opts.slideScan)ds=d.map(v=>M.quantizedDensity(v,M.SCANNERS[key]));out=f.slide&&opts.slideScan&&opts.icc?iccPositive(ds,opts.icc):ds.map(v=>M.clamp(M.linearToSrgb(10**(-v))));if(f.slide&&opts.slideScan)out=scanAutoColor(out,opts.scanTone==='auto'?opts.scanAuto:null,opts.contrast,opts.scanEV);}
+   else if(dev&&opts.negative)out=dev.negativeRGB(d);
+   else {const sc=dev?spectralScan(d):scan(d);out=opts.negative?sc.map(v=>M.linearToSrgb(10**(-v))):(tone?(opts.scanTone==='auto'?scanAutoColor(M.positiveCalibrated(sc,tone,1,0),opts.scanAuto,opts.contrast,opts.scanEV):M.positiveCalibrated(sc,tone,opts.contrast,opts.scanEV)):M.positive(sc,ref,opts.contrast,opts.scanEV));}
+   if(!opts.negative&&(!f.direct||opts.slideScan)){if(!f.mono)out=scanChroma(out,opts.scanSaturation);out=scanOutputGamma(out,opts.scanGamma);}write(n,out);
+  }
+  if(y%50===0){if(exporting&&canvas!==$('right')&&w>1100)$('status').textContent='本地计算 '+Math.round(100*y/h)+'%';await pause();}
+ }
+ if(transmissions){const blurred=M.blurTransmittance(transmissions,w,h,sigma);for(let n=0;n<w*h;n++){const d=[0,1,2].map(k=>-Math.log10(Math.max(1e-12,blurred[n*3+k])));printSample(n,inside[n]||blurred[n*3]+blurred[n*3+1]+blurred[n*3+2]>1e-6?d:null);}}
+ if(gpuD){let rgb=null;try{rgb=await FilmLabWebGPU.print({...spectrum.gpu,densities:gpuD,localSeconds:fields,whiteMask:gpuWhite});}catch{}if(rgb){canvas.dataset.compute='WebGPU';for(let n=0;n<w*h;n++)write(n,[rgb[n*3],rgb[n*3+1],rgb[n*3+2]]);}else{for(let n=0;n<w*h;n++){write(n,gpuWhite[n]?white:printPixel([gpuD[n*3],gpuD[n*3+1],gpuD[n*3+2]],fields?fields[n]:0));if(n%200000===0)await pause();}}}
  if(!exporting&&token!==revision)return false;ctx.putImageData(im,0,0);return true;
 }
 function maskField(list,w,h){if(!list.length)return null;const field=new Float32Array(w*h);
@@ -303,13 +350,13 @@ const routes={
  comparison:{n:'09',nav:'成品对照',title:'数码原片与成品',label:'CONTACT GALLERY / 成品对照',device:'GALLERY',desc:'在同一页比较数码原片与真正完成的胶片成品。保留各自原始构图，不拉伸。',hint:''}
 };
 const routeOrder=['import','film','choice','scanner','enlarger','mask','print','finished','comparison'];
-const controls=['film','filmFormat','ev','grain','halation','couplers','scanner','format','scanEV','contrast','scanTone','scanColor','scanSaturation','scanGamma','method','headRef','ringLayout','ringStep','grade','c','m','y','time','r','g','b','aperture','lens','enlargerHeight','paperStock','paperEngine','paperFinish','paperSize','paperOrientation','focus','proofArea','stripWidth','stripHeight','stripMode','stripStart','stripStep','stripCount','maskTool','seconds','radius','feather'];
-function filmFramePreview(){if(!source||!inputPreview||!settings().format)return inputPreview;const r=filmCrop(source,settings()),c=document.createElement('canvas');c.width=Math.max(1,Math.round(inputPreview.width*r.w));c.height=Math.max(1,Math.round(inputPreview.height*r.h));c.getContext('2d').drawImage(inputPreview,r.x*inputPreview.width,r.y*inputPreview.height,inputPreview.width*r.w,inputPreview.height*r.h,0,0,c.width,c.height);return c;}
+const controls=['film','filmFormat','ev','grain','halation','couplers','filmEngine','pushPull','developerTime','dirDiffusion','scanner','format','scanEV','contrast','scanTone','scanColor','scanSaturation','scanGamma','method','headRef','ringLayout','ringStep','grade','c','m','y','time','r','g','b','aperture','lens','enlargerHeight','preflash','computeMode','paperStock','paperEngine','paperFinish','paperSize','paperOrientation','focus','proofArea','stripWidth','stripHeight','stripMode','stripStart','stripStep','stripCount','maskTool','seconds','radius','feather'];
+function filmFramePreview(){if(!source||!inputPreview||!settings().format||source.negativeRGB)return inputPreview;const r=filmCrop(source,settings()),c=document.createElement('canvas');c.width=Math.max(1,Math.round(inputPreview.width*r.w));c.height=Math.max(1,Math.round(inputPreview.height*r.h));c.getContext('2d').drawImage(inputPreview,r.x*inputPreview.width,r.y*inputPreview.height,inputPreview.width*r.w,inputPreview.height*r.h,0,0,c.width,c.height);return c;}
 function snapshot(c){const a=document.createElement('canvas');a.width=c.width;a.height=c.height;a.getContext('2d').drawImage(c,0,0);return a;}
 function copyPreview(src,dst){if(!src)return;dst.width=src.width;dst.height=src.height;dst.getContext('2d').drawImage(src,0,0);}
 function blankRight(color='#272d25'){const c=$('right');if(inputPreview){c.width=inputPreview.width;c.height=inputPreview.height;}const ctx=c.getContext('2d');ctx.fillStyle=color;ctx.fillRect(0,0,c.width,c.height);}
 
-function comparisonItems(){const a=[];if(developed&&printPreview)a.push({kind:'print',name:'光学放大相纸 · '+finishName(developed.opts.paper),preview:printPreview,job:developed});if(scanDone&&scanPreview)a.push({kind:'scanner',name:'底片扫描 · '+M.SCANNERS[scanDone.key].name+(scanDone.opts.icc?' · ICC 实验':''),preview:scanPreview,job:scanDone});if(instantPreview&&negativeJob&&positiveStock()&&!slideStock())a.push({kind:'finished',name:'即时成片',preview:instantPreview,job:negativeJob});return a;}
+function comparisonItems(){const a=[];if(developed&&printPreview)a.push({kind:'print',name:'光学放大相纸 · '+finishName(developed.opts.paper),preview:printPreview,job:developed});if(scanDone&&scanPreview)a.push({kind:'scanner',name:scanDone.opts.realNegative?'真实负片反相':'底片扫描 · '+M.SCANNERS[scanDone.key].name+(scanDone.opts.icc?' · ICC 实验':''),preview:scanPreview,job:scanDone});if(instantPreview&&negativeJob&&positiveStock()&&!slideStock())a.push({kind:'finished',name:'即时成片',preview:instantPreview,job:negativeJob});return a;}
 function comparisonItem(){const a=comparisonItems();return a.find(x=>x.kind===compareChoice)||a[0]||null;}
 function updateComparison(){const item=comparisonItem(),sel=$('compareOutput');if(item)compareChoice=item.kind;
  const items=comparisonItems(),ids=items.map(x=>x.kind+'|'+x.name).join(';');
@@ -317,7 +364,7 @@ function updateComparison(){const item=comparisonItem(),sel=$('compareOutput');i
  sel.value=compareChoice;sel.disabled=busy||items.length<2;$('compareSave').disabled=busy||!item;$('compareTools').classList.toggle('hide',route!=='comparison');$('compareSurfaceRow').classList.toggle('hide',!item||item.kind!=='print');$('printSurfaceRow').classList.toggle('hide',route!=='print');for(const id of ['printSurfaceExport','compareSurfaceExport']){$(id).checked=exportPaperSurface;$(id).disabled=busy;}
 }
 $('compareOutput').onchange=()=>{if(busy||route!=='comparison')return;compareChoice=$('compareOutput').value;setPreview();updateControls();};
-$('compareSave').onclick=()=>{if(route==='comparison'&&!busy)$('export').click();};
+$('compareSave').onclick=()=>{if(route==='comparison'&&!busy)$('export').click();};for(const id of ['exportFormat','compareFormat'])$(id).onchange=()=>{exportKind=$(id).value;for(const k of ['exportFormat','compareFormat'])$(k).value=exportKind;};
 for(const id of ['printSurfaceExport','compareSurfaceExport'])$(id).onchange=()=>{exportPaperSurface=$(id).checked;updateComparison();};
 // Surface relief is a view-space simulation of the paper coating under light;
 // it is independent of emulsion grain, exposure, and exported image density.
@@ -337,7 +384,7 @@ function paperReflectanceByte(original,finish,relief,specular){
 }
 function paperSurface(canvas,g,region={x:0,y:0,w:1,h:1},strength=1,key='lustre'){
  const f=PAPER_FINISHES[key]||PAPER_FINISHES.lustre;
- const w=canvas.width,h=canvas.height;if(!w||!h||!g)return;const ctx=canvas.getContext('2d'),im=ctx.getImageData(0,0,w,h),d=im.data;
+ const w=canvas.width,h=canvas.height;if(!w||!h||!g)return;const ctx=canvas.getContext('2d'),im=ctx.getImageData(0,0,w,h),d=im.data,high=canvas.filmRGB16;
  const dx=g.paperWidth*region.w/w,dy=g.paperHeight*region.h/h,ox=g.paperWidth*region.x,oy=g.paperHeight*region.y;
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const px=ox+(x+.5)*dx,py=oy+(y+.5)*dy,i=(y*w+x)*4;
   const fiber=paperSurfaceNoise(px/.72,py/.27,11),tooth=paperSurfaceNoise(px/.52,py/.52,23),mottle=paperSurfaceNoise(px/2.2,py/2.2,31),broad=paperSurfaceNoise(px/9,py/9,43);
@@ -345,7 +392,7 @@ function paperSurface(canvas,g,region={x:0,y:0,w:1,h:1},strength=1,key='lustre')
   // A gentle reflected-light texture; the spectral print model remains unmodified.
   const light=(fiber*9*f.fiber+tooth*7*f.tooth+mottle*5*f.tooth+broad*2*f.fiber+pearl+weave)*strength;
   const u=px/g.paperWidth,v=py/g.paperHeight,diagonal=(u+.60*v-.48)/f.width,reflected=Math.min(.15,f.spec*.25*Math.exp(-.5*diagonal*diagonal)*strength);
-  for(let k=0;k<3;k++)d[i+k]=paperReflectanceByte(d[i+k],f,light,reflected);}
+  for(let k=0;k<3;k++){if(high){const j=(y*w+x)*3+k,o=high[j]/65535*255,dye=M.srgbToLinear((o>224?224+(o-224)*.67:o)/255),texture=light/255,scatter=f.veil*(1-dye)*(1-dye)*Math.max(.65,1+5*texture),diffuse=f.white*(dye*Math.max(.7,1+2.45*texture)+scatter),val=M.clamp(M.linearToSrgb(diffuse+(1-diffuse)*reflected));high[j]=Math.round(val*65535);d[i+k]=val*255;}else d[i+k]=paperReflectanceByte(d[i+k],f,light,reflected);}}
  ctx.putImageData(im,0,0);
 }
 function blankPaper(canvas,g,p){const d=M.outputSize(g,720);canvas.width=d.width;canvas.height=d.height;const ctx=canvas.getContext('2d');ctx.fillStyle='#e9e4d9';ctx.fillRect(0,0,d.width,d.height);paperSurface(canvas,g,undefined,1.15,finishKey(p));}
@@ -381,6 +428,7 @@ function go(r,{history=true,scroll=true}={}){if(r==='proof')r='enlarger';
 window.addEventListener('popstate',ev=>{if(historyInternal)return;const target=ev.state?.filmRoute||'import';if(!go(target,{history:false})){window.history.replaceState({filmRoute:route},'','#'+route)}});
 function routeStatus(){
  if(route==='import')return source?'照片已导入 · 继续装卷与冲洗':'请导入照片或选择内置测试靶';
+ if(route==='film'&&source?.negativeRGB)return negativeJob?'已标定真实负片 · 可进入暗房':'实拍底片 · 先标定片基与取景区域';
  if(route==='film')return negativeJob?(slideStock()?'E-6 正片冲洗完成 · 可扫描':positiveStock()?'照片显影完成':'底片已冲洗 · 胶片参数已锁定'):filmExposed?'已拍摄 · 胶片潜影不可见，请冲洗':'装卷待拍 · 设定曝光后按快门';
  if(route==='choice')return slideStock()?'E-6 正片已备好 · 选择扫描':'底片已冲洗 · 选择扫描或光学暗房';
  if(route==='scanner')return scanDone?'扫描完成 · '+M.SCANNERS[scanDone.key].name:'放入已冲洗底片，选择扫描仪';
@@ -406,8 +454,8 @@ function setPreview(){
  else if(route==='finished'){right=instantPreview;showLeft=false;rightLabel='即显正片';}
  else if(route==='comparison'){const item=comparisonItem();right=item?.preview||null;rightLabel=item?.name||'成品';showLeft=true;}
  $('leftPane').classList.toggle('hide',!showLeft);$('rightPane').classList.toggle('hide',!showRight);
- $('leftlabel').textContent=route==='comparison'?'原始数码预览':left?'原始光影':slide?'灯箱正片':'已冲洗底片';$('rightlabel').textContent=rightLabel;
- $('previewTitle').textContent=route==='comparison'?'数码原片 / 胶片成品':route==='mask'?'遮罩投影台':route==='print'?'相纸台':route==='scanner'?'底片与扫描正片':route==='finished'?'完成的照片':route==='film'&&filmExposed&&!ready?'暗罐 · 潜影':route==='film'&&ready?'冲洗结果':route==='choice'||route==='enlarger'?'接触底片':'原始光影';
+ $('leftlabel').textContent=route==='comparison'?(source?.negativeRGB?'实际负片原图':'原始数码预览'):left?(source?.negativeRGB?'实际负片原图':'原始光影'):slide?'灯箱正片':'已冲洗底片';$('rightlabel').textContent=rightLabel;
+ $('previewTitle').textContent=route==='comparison'?(source?.negativeRGB?'实际负片 / 胶片成品':'数码原片 / 胶片成品'):route==='mask'?'遮罩投影台':route==='print'?'相纸台':route==='scanner'?'底片与扫描正片':route==='finished'?'完成的照片':route==='film'&&filmExposed&&!ready?'暗罐 · 潜影':route==='film'&&ready?'冲洗结果':route==='choice'||route==='enlarger'?'接触底片':'原始光影';
  $('previewHint').textContent=route==='comparison'?'同一原片 · 保留各自构图':route==='mask'?'蓝色遮挡 · 橙色加光':route==='print'&&latent?'已锁定此次曝光参数':'本机预览';
  if(l)copyPreview(l,$('left'));
  
@@ -429,7 +477,7 @@ function renderNav(){
 let lastFinishSample='';
 function renderFinishSample(p){const key=finishKey(p),canvas=$('paperFinishSample');if(lastFinishSample===key)return;lastFinishSample=key;const ctx=canvas.getContext('2d');ctx.fillStyle='#e8e3d7';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#625e5a';ctx.fillRect(canvas.width*.42,0,canvas.width*.58,canvas.height);paperSurface(canvas,{paperWidth:36,paperHeight:12},undefined,1.1,key);canvas.title=PAPER_FINISHES[key].info;canvas.setAttribute('aria-label',PAPER_FINISHES[key].name+' · '+PAPER_FINISHES[key].info);}
 function renderSummary(){
- const filmKey=negativeJob?.opts.filmKey||films.value,engineSel=$('paperEngine'),supported=FilmLabSpectral.supportsPrint(filmKey,{paperKey:$('paperStock').value,method:$('method').value,mono:monoStock()});$('paperEngineRow').classList.toggle('hide',!supported);engineSel.disabled=busy||!supported;const f=P.films[films.value],p=paperSettings();renderFinishSample(p);
+ const filmKey=negativeJob?.opts.filmKey||films.value,engineSel=$('paperEngine'),supported=!source?.negativeRGB&&FilmLabSpectral.supportsPrint(filmKey,{paperKey:$('paperStock').value,method:$('method').value,mono:monoStock()});$('paperEngineRow').classList.toggle('hide',!supported);engineSel.disabled=busy||!supported;$('computeMode').disabled=busy||!supported||engineSel.value!=='spectral';const f=P.films[films.value],p=paperSettings();renderFinishSample(p);
 
  const pp=M.PAPER_PROFILES?.[p.paperKey];$('paperName').textContent=pp?.process||'';$('paperProcess').textContent=monoStock()?'06 · SILVER PRINT':'06 · PROCESS RA-4';
  $('gradeRow').classList.toggle('hide',!monoStock());$('methodRow').classList.toggle('hide',monoStock());$('ring').classList.toggle('hide',monoStock());
@@ -442,14 +490,14 @@ function renderSummary(){
  $('scanStatus').textContent=scanDone?'已扫描：'+M.SCANNERS[scanDone.key].name+' · '+(scanDone.opts.slideScan?'E-6 正片 / '+(scanDone.opts.scanTone==='auto'?'自动黑白场':scanDone.opts.scanTone==='flat'?'平直色阶':'固定色阶'):scanDone.opts.scanTone==='flat'?'平直色阶':scanDone.opts.scanTone==='auto'?'自动黑白场':'固定色阶')+(scanDone.key==='frontier'&&!scanDone.opts.slideScan&&!monoStock()?(scanDone.opts.scanColor==='raw'?' · 原始光谱':' · 串色校正'):'')+(scanDone.opts.icc?' · '+scanDone.opts.icc.name:'')+' · '+(M.FILM_FORMATS?.[scanDone.format]?.name||scanDone.format):slideStock()?'E-6 正片已备好 · 无须负片反转':'底片已备好';
  const showPaper=latent?.opts.paper||developed?.opts.paper||p;
  const total=showPaper.method==='rgb'?showPaper.r+showPaper.g+showPaper.b:showPaper.time;
- const details=[['曝光时长',total.toFixed(2)+' s'],[monoStock()?'反差滤片':showPaper.method==='rgb'?'三次曝光':'C / M / Y',monoStock()?showPaper.grade:showPaper.method==='rgb'?[showPaper.r,showPaper.g,showPaper.b].map(v=>v.toFixed(1)).join(' / ')+' s':[showPaper.c,showPaper.m,showPaper.y].join(' / ')+' '+M.headProfile(showPaper).unit],['灯头',M.headProfile(showPaper).name],['印相模型',showPaper.engine==='spectral'?'光谱印相':'三通道印相'],['光圈','f/'+showPaper.aperture],['相纸',M.PAPER_PROFILES?.[showPaper.paperKey]?.name||''],['纸面',finishName(showPaper)],['相纸规格',showPaper.paperSize||'8x10'],['放大倍率',(showPaper.magnification||8).toFixed(1)+'×'],['镜头',String(showPaper.lens||M.defaultLens(negativeJob?.opts.format||'35'))+' mm'],['对焦',Number(showPaper.focus||0).toFixed(2)],['遮罩',((latent||developed)?.opts.masks||masks).length+' 道局部操作']];
+ const details=[['曝光时长',total.toFixed(2)+' s'],[monoStock()?'反差滤片':showPaper.method==='rgb'?'三次曝光':'C / M / Y',monoStock()?showPaper.grade:showPaper.method==='rgb'?[showPaper.r,showPaper.g,showPaper.b].map(v=>v.toFixed(1)).join(' / ')+' s':[showPaper.c,showPaper.m,showPaper.y].join(' / ')+' '+M.headProfile(showPaper).unit],['灯头',M.headProfile(showPaper).name],['印相模型',showPaper.engine==='spectral'?'光谱印相':'三通道印相'],['预闪光',(showPaper.preflash||0).toFixed(1)+' s'],['光圈','f/'+showPaper.aperture],['相纸',M.PAPER_PROFILES?.[showPaper.paperKey]?.name||''],['纸面',finishName(showPaper)],['相纸规格',showPaper.paperSize||'8x10'],['放大倍率',(showPaper.magnification||8).toFixed(1)+'×'],['镜头',String(showPaper.lens||M.defaultLens(negativeJob?.opts.format||'35'))+' mm'],['对焦',Number(showPaper.focus||0).toFixed(2)],['遮罩',((latent||developed)?.opts.masks||masks).length+' 道局部操作']];
  $('printSummary').replaceChildren(...details.map(([a,b])=>{const e=document.createElement('div'),l=document.createElement('span'),v=document.createElement('b');e.className='control-kv';l.textContent=a;v.textContent=b;e.append(l,v);return e;}));
  $('latent').textContent=developed?'已显影 · 可导出或再曝光':latent?'曝光结束，潜影尚不可见。此次曝光参数已锁定。':'相纸尚未曝光 · 请曝光相纸';
  if((latent||developed)&&route==='print')$('latent').textContent+=' 返回前序调整不改变此次曝光。';
 }
 // A deliberately time-compressed bench timer. The recipe, not elapsed UI time,
 // determines the resulting image; cancellation rolls back this operation only.
-function lampPhases(p){return p.method==='rgb'&&!p.mono?[{label:'红光 · R',seconds:p.r,tone:'red'},{label:'绿光 · G',seconds:p.g,tone:'green'},{label:'蓝光 · B',seconds:p.b,tone:'blue'}]:[{label:p.mono?'反差滤片 '+p.grade:'C/M/Y '+p.c+' / '+p.m+' / '+p.y+' '+M.headProfile(p).unit,seconds:p.time,tone:'lamp'}];}
+function lampPhases(p){const pre=p.preflash>0?[{label:'相纸预闪光',seconds:p.preflash,tone:'lamp'}]:[];return pre.concat(p.method==='rgb'&&!p.mono?[{label:'红光 · R',seconds:p.r,tone:'red'},{label:'绿光 · G',seconds:p.g,tone:'green'},{label:'蓝光 · B',seconds:p.b,tone:'blue'}]:[{label:p.mono?'反差滤片 '+p.grade:'C/M/Y '+p.c+' / '+p.m+' / '+p.y+' '+M.headProfile(p).unit,seconds:p.time,tone:'lamp'}]);}
 function filmBaths(f){return (f.direct?['相纸显影']:f.slide?['第一显影','反转 / 彩色显影','漂白 / 定影','水洗 / 晾干']:f.mono?['显影','停显','定影','水洗 / 晾干']:['彩色显影','漂白 / 定影','水洗 / 晾干']).map(label=>({label,tone:'bath'}));}
 function paperBaths(p){return (p.mono?['显影','停显','定影','水洗']:['RA-4 彩色显影','漂定','水洗']).map(label=>({label,tone:'bath'}));}
 function operationTimer(title,steps){
@@ -480,14 +528,14 @@ function stripTimes(){
  return {valid:true,times,ev};
 }
 function updateControls(){
- const ready=!!negativeJob, direct=positiveStock(), mono=monoStock();
+ const ready=!!negativeJob, direct=positiveStock(), mono=monoStock(),real=!!source?.negativeRGB,science=!real&&FilmLabSpectralFilm.supportsFilm(films.value);
  for(const id of controls)$(id).disabled=busy;$('scanGammaReset').disabled=busy;
- $('couplersRow').classList.toggle('hide',!FilmLabSpectral.supportsFilm(films.value));$('filmFormatRow').classList.toggle('hide',direct&&!slideStock());$('format').disabled=true;['film','filmFormat','ev','grain','halation','couplers'].forEach(id=>$(id).disabled=ready||!!filmExposed||busy);['scanEV','contrast','scanTone'].forEach(id=>$(id).disabled=busy);const separate=scanSel.value==='frontier'&&!mono&&!direct;$('frontierColorRow').classList.toggle('hide',!separate);$('scanColor').disabled=busy||!separate;$('scanSaturation').disabled=busy||mono;$('scanSaturationRow').classList.toggle('hide',mono);
- $('stage').disabled=!ready||direct;$('developFilm').disabled=!source||ready||busy;$('developFilm').textContent=ready?'冲洗完成':!filmExposed?'按下快门 · 曝光胶片':slideStock()?'E-6 冲洗':direct?'取出相纸 · 显影':mono?'入罐 · 黑白冲洗':'入罐 · C-41 冲洗';
- $('filmPhase').textContent=ready?'③ 已冲洗':filmExposed?'② 已曝光 · 潜影锁定':'① 装卷 · 待曝光';
+ $('filmScienceControls').classList.toggle('hide',!science);$('couplersRow').classList.toggle('hide',!science);for(const id of ['sceneExposureRow','sceneGrainRow','sceneHalationRow'])$(id).classList.toggle('hide',real);$('negativeCalPanel').classList.toggle('hide',!real||ready);$('negativeExportFormat').classList.toggle('hide',!ready||direct);$('negativeExportFormat').disabled=busy;for(const id of ['negativeBasePick','negativeImagePick','negativeAuto'])$(id).disabled=busy||ready;for(const opt of films.options)opt.disabled=real&&!!P.films[opt.value].direct; $('scanner').disabled=busy||real;$('negativeEncodingRow').classList.toggle('hide',$('sourceKind').value!=='negative');$('sourceKind').disabled=busy;$('negativeEncoding').disabled=busy;$('developerTimeVal').textContent=Number($('developerTime').value).toFixed(2)+'×';$('filmFormatRow').classList.toggle('hide',direct&&!slideStock());$('format').disabled=true;['film','filmFormat','ev','grain','halation','couplers','filmEngine','pushPull','developerTime','dirDiffusion'].forEach(id=>$(id).disabled=ready||!!filmExposed||busy);['scanEV','contrast','scanTone'].forEach(id=>$(id).disabled=busy);const separate=scanSel.value==='frontier'&&!mono&&!direct;$('frontierColorRow').classList.toggle('hide',!separate);$('scanColor').disabled=busy||!separate;$('scanSaturation').disabled=busy||mono;$('scanSaturationRow').classList.toggle('hide',mono);
+ $('stage').disabled=!ready||direct;$('developFilm').disabled=!source||ready||busy;$('developFilm').textContent=real?(ready?'已标定底片':'确认片基 · 进入暗房'):ready?'冲洗完成':!filmExposed?'按下快门 · 曝光胶片':slideStock()?'E-6 冲洗':direct?'取出相纸 · 显影':mono?'入罐 · 黑白冲洗':'入罐 · C-41 冲洗';
+ $('filmPhase').textContent=real?(ready?'已标定 · 实体负片':'实体已冲洗底片 · 标定'):ready?'③ 已冲洗':filmExposed?'② 已曝光 · 潜影锁定':'① 装卷 · 待曝光';
  $('newProject').disabled=busy||!source;$('newFilm').classList.toggle('hide',!ready&&!filmExposed);$('newFilm').disabled=(!ready&&!filmExposed)||busy;$('negativeSave').classList.toggle('hide',!ready||direct);$('negativeSave').disabled=busy;
  $('demo').disabled=busy;$('load').disabled=busy;
- $('scanNow').disabled=!ready||busy;$('scanNow').textContent=scanDone?'重新扫描':'扫描底片';$('chooseScan').disabled=!ready||busy;$('choosePaper').disabled=!ready||busy||direct;$('choosePaper').classList.toggle('hide',direct);$('chooseScan').classList.toggle('done',!!scanDone);$('choosePaper').classList.toggle('done',!!developed);
+ $('scanNow').disabled=!ready||busy;$('scanNow').textContent=real?(scanDone?'重新反相':'反相真实底片'):scanDone?'重新扫描':'扫描底片';$('chooseScan').disabled=!ready||busy;$('choosePaper').disabled=!ready||busy||direct;$('choosePaper').classList.toggle('hide',direct);$('chooseScan').classList.toggle('done',!!scanDone);$('choosePaper').classList.toggle('done',!!developed);
  $('undoMask').disabled=busy||!masks.length;$('clearMasks').disabled=busy||!masks.length;$('ring').disabled=busy||!ready||mono;$('expose').disabled=busy||!ready;$('develop').disabled=busy||!latent;$('expose').textContent=latent||developed?'重新曝光相纸':'曝光相纸';
  const exporting=route==='scanner'&&scanDone||route==='print'&&developed||route==='finished'&&instantPreview||route==='comparison'&&comparisonItem();$('exportArea').classList.toggle('hide',!['scanner','print','finished'].includes(route));$('export').disabled=busy||!exporting;
  $('fileinfo').textContent=sourceInfo||'尚未导入照片';$('sourceSummary').classList.toggle('hide',!source);$('sourceDetails').textContent=sourceInfo;
@@ -533,33 +581,39 @@ function clearRoll(){
 }
 function newProject(){
  if(busy)return;if(source&&!confirm('开始新项目？当前底片、扫描、打样及遮罩将被清除。'))return;
- ++loadId;clearRoll();paperLedger=PaperLedger.empty();compareChoice='print';source=null;sourceName='';sourceInfo='';inputPreview=null;$('file').value='';films.value='Portra400';$('filmFormat').value='35';$('ev').value=0;$('grain').value=.008;$('halation').checked=true;go('import');
+ ++loadId;clearRoll();negativeOriginal=null;negativeCal=null;negativeBaseRect=null;negativeImageRect=null;paperLedger=PaperLedger.empty();compareChoice='print';source=null;sourceName='';sourceInfo='';inputPreview=null;$('file').value='';films.value='Portra400';$('filmFormat').value='35';$('ev').value=0;$('grain').value=.008;$('halation').checked=true;$('filmEngine').value='spectral';$('pushPull').value=0;$('developerTime').value=1;$('dirDiffusion').checked=true;$('couplers').checked=true;$('preflash').value=0;go('import');
 }
 $('newProject').onclick=newProject;
-$('newFilm').onclick=()=>{if(busy||!source||!confirm('重新装卷将清除当前底片、扫描、打样和遮罩，但保留原照片。继续吗？'))return;clearRoll();go('film');};
+$('newFilm').onclick=()=>{if(busy||!source||!confirm('重新装卷将清除当前底片、扫描、打样和遮罩，但保留原照片。继续吗？'))return;clearRoll();if(negativeOriginal){source=negativeOriginal;negativeCal=null;negativeBaseRect=null;negativeImageRect=null;drawSource(inputPreview,source,1100);recalibrateNegative();}go('film');};
 $('reset').onclick=newProject;
 function selectSource(img,name,info){
- clearRoll();source=img;sourceName=name;sourceInfo=info;const c=document.createElement('canvas');drawSource(c,img,1100);inputPreview=c;busy=false;go('film');setStatus(routeStatus());
+ clearRoll();source=img;negativeOriginal=img.negativeRGB?img:null;negativeCal=null;negativeBaseRect=null;negativeImageRect=null;if(img.negativeRGB&&P.films[films.value].direct)films.value='Portra400';sourceName=name;sourceInfo=info;const c=document.createElement('canvas');drawSource(c,img,1100);inputPreview=c;busy=false;go('film');if(img.negativeRGB)recalibrateNegative();setStatus(routeStatus());
 }
 function canReplace(){
  if(route!=='import'||busy)return false;
  if((negativeJob||filmExposed)&&!confirm('替换照片会清除当前底片和后续处理。确认更换？'))return false;
  return true;
 }
-function demo(){if(!canReplace())return;++loadId;selectSource(makeDemo(),'test-chart','内置测试靶 · 1100 × 680');}
+function demo(){if(!canReplace())return;$('sourceKind').value='scene';++loadId;selectSource(makeDemo(),'test-chart','内置测试靶 · 1100 × 680');}
 $('demo').onclick=demo;$('load').onclick=()=>{if(route==='import'&&!busy){$('file').value='';$('file').click();}};
 async function decodeRaw(file){const blob=new Blob([RAW_WORKER],{type:'text/javascript'}),url=URL.createObjectURL(blob),worker=new Worker(url,{type:'module'});return new Promise(async(resolve,reject)=>{try{const buf=await file.arrayBuffer(),bytes=Uint8Array.from(atob(RAW_WASM),c=>c.charCodeAt(0));worker.onmessage=({data})=>{worker.terminate();URL.revokeObjectURL(url);data.error?reject(Error(data.error)):resolve(data)};worker.onerror=e=>{worker.terminate();URL.revokeObjectURL(url);reject(Error(e.message||'RAW worker failed'))};worker.postMessage({buffer:buf,wasm:bytes.buffer,half:false,cameras:Object.fromEntries(Object.entries(FILM_SPECTRAL.cameras).map(([k,v])=>[k,{gains:v.gains}]))},[buf,bytes.buffer]);}catch(e){worker.terminate();URL.revokeObjectURL(url);reject(e)}});}
+function recalcView(){const c=$('negativeCalCanvas'),img=negativeOriginal;if(!img||!inputPreview)return;const w=400,h=Math.max(1,Math.round(w*img.height/img.width));c.width=w;c.height=h;const ctx=c.getContext('2d');ctx.drawImage(inputPreview,0,0,w,h);for(const [r,color] of [[negativeImageRect,'#b1e0aa'],[negativeBaseRect,'#f5c17e'],[negativePointer?.rect,'#e7e6dc']])if(r){ctx.strokeStyle=color;ctx.lineWidth=2;ctx.strokeRect(r.x*w,r.y*h,r.w*w,r.h*h);}for(const [id,k] of [['negativeBasePick','base'],['negativeImagePick','image']])$(id).setAttribute('aria-pressed',String(negativePick===k));}
+function recalibrateNegative(){if(!negativeOriginal)return;try{negativeCal=FilmLabNegative.calibrate(negativeOriginal,{baseRect:negativeBaseRect||undefined,imageRect:negativeImageRect||undefined});$('negativeCalNote').textContent=(negativeBaseRect?'手动片基':'自动片基 · 建议手动取样')+' · '+negativeCal.base.map(v=>v.toFixed(3)).join(' / ');recalcView();}catch(e){negativeCal=null;$('negativeCalNote').textContent=e.message;}}
+$('negativeBasePick').onclick=()=>{negativePick='base';recalcView();};$('negativeImagePick').onclick=()=>{negativePick='image';recalcView();};$('negativeAuto').onclick=()=>{negativeBaseRect=null;recalibrateNegative();};
+const negativeCanvas=$('negativeCalCanvas');function negPoint(e){const b=negativeCanvas.getBoundingClientRect();return {x:M.clamp((e.clientX-b.left)/b.width),y:M.clamp((e.clientY-b.top)/b.height)};}
+negativeCanvas.addEventListener('pointerdown',e=>{if(busy||negativeJob||!negativeOriginal)return;e.preventDefault();const p=negPoint(e);negativePointer={start:p,rect:null};negativeCanvas.setPointerCapture(e.pointerId);});negativeCanvas.addEventListener('pointermove',e=>{if(!negativePointer)return;const p=negPoint(e),q=negativePointer.start;negativePointer.rect={x:Math.min(p.x,q.x),y:Math.min(p.y,q.y),w:Math.abs(p.x-q.x),h:Math.abs(p.y-q.y)};recalcView();});negativeCanvas.addEventListener('pointerup',()=>{const r=negativePointer?.rect;negativePointer=null;if(!r||r.w<.005||r.h<.005){recalcView();return;}if(negativePick==='base')negativeBaseRect=r;else negativeImageRect=r;recalibrateNegative();});negativeCanvas.addEventListener('pointercancel',()=>{negativePointer=null;recalcView();});$('sourceKind').onchange=()=>updateControls();
 async function importFile(f){
- if(!f||!canReplace())return;const id=++loadId,name=f.name.replace(/\.[^.]+$/,'');busy=true;setStatus('正在本机读取照片…',true);updateControls();
+ if(!f||!canReplace())return;const id=++loadId,name=f.name.replace(/\.[^.]+$/,'');busy=true;setStatus('正在本机读取照片…',true);updateControls();const real=$('sourceKind').value==='negative';
  try{
+  if(real&&/\.tiff?$/i.test(f.name)){const img=FilmLabNegative.decodeTIFF(await f.arrayBuffer(),{linear:$('negativeEncoding').value==='linear'});if(id!==loadId)return;selectSource(img,name,'实体负片 · TIFF '+img.width+' × '+img.height);return;}
   if(/\.(raw|dng|cr2|cr3|nef|nrw|arw|sr2|raf|rw2|orf|pef|3fr|fff|iiq|rwl|srw|x3f|erf)$/i.test(f.name)){
    setStatus('RAW 正在本机解码，等待去马赛克与线性信号…',true);
    const img=await decodeRaw(f);if(id!==loadId)return;
    if(img.native){const cp=FILM_SPECTRAL.cameras[img.cameraKey];img.cameraFit=cp.films;img.previewMatrix=cp.preview;}
-   const m=img.meta;selectSource(img,name,m.camera+' · RAW '+img.width+' × '+img.height+' · '+(img.native?'相机原生光谱映射':'16-bit XYZ'));$('refnote').title=JSON.stringify(m);
+   const m=img.meta;selectSource(real?FilmLabNegative.fromRAW(img,M):img,name,(real?'实体负片 · ':'')+m.camera+' · RAW '+img.width+' × '+img.height+' · '+(img.native?'相机原生光谱映射':'16-bit XYZ'));$('refnote').title=JSON.stringify(m);
   }else{
    const url=URL.createObjectURL(f);let img;try{img=await new Promise((resolve,reject)=>{const x=new Image();x.onload=()=>resolve(x);x.onerror=()=>reject(Error('无法解码该格式'));x.src=url});}finally{URL.revokeObjectURL(url);}
-   if(id!==loadId)return;selectSource(img,name,f.name+' · '+img.naturalWidth+' × '+img.naturalHeight+' · RGB 兼容');
+   if(id!==loadId)return;if(real){const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const ctx=c.getContext('2d');ctx.drawImage(img,0,0);selectSource(FilmLabNegative.fromImageData(ctx.getImageData(0,0,c.width,c.height),{linear:$('negativeEncoding').value==='linear'}),name,'实体负片 · '+c.width+' × '+c.height+' · 图像兼容');}else selectSource(img,name,f.name+' · '+img.naturalWidth+' × '+img.naturalHeight+' · RGB 兼容');
   }
  }catch(e){if(id===loadId)setStatus('照片解码失败（未使用 JPEG 缩略图）：'+e.message);}
  finally{if(id===loadId){busy=false;updateControls();}}
@@ -568,27 +622,29 @@ $('file').onchange=()=>importFile($('file').files[0]);
 $('load').ondragover=e=>{if(route==='import'&&!busy){e.preventDefault();$('load').classList.add('dragging');}};$('load').ondragleave=()=>{$('load').classList.remove('dragging')};$('load').ondrop=e=>{e.preventDefault();$('load').classList.remove('dragging');if(e.dataTransfer.files.length)importFile(e.dataTransfer.files[0]);};
 $('developFilm').onclick=async()=>{
  if(route!=='film'||!source||busy||negativeJob)return;
+ if(source.negativeRGB){if(!negativeCal){setStatus('请先选择有效片基');return;}busy=true;updateControls();try{const original=negativeOriginal||source,src=negativeImageRect?FilmLabNegative.crop(original,negativeImageRect):original;source=src;const opts={...settings(),couplers:false,filmEngine:'legacy',ev:0,grain:0,halation:false,realNegative:true,negativeCal};const c=document.createElement('canvas');await renderTo(c,src,1100,'ideal',{...opts,negative:true},++revision,true);negativeJob={src,opts};negativePreview=c;$('format').value=opts.format;$('lens').value=M.defaultLens(opts.format);$('enlargerHeight').value=Math.max(.5,Math.min(30,Math.floor(geomFor(src,opts,paperSettings()).fitMagnification*10)/10));busy=false;go('choice');}catch(e){setStatus('负片标定失败：'+e.message);}finally{busy=false;updateControls();}return;}
  if(!filmExposed){filmExposed={src:source,opts:settings()};setPreview();setStatus(routeStatus());updateControls();return;}
  busy=true;const {src,opts}=filmExposed,f=P.films[opts.filmKey],c=document.createElement('canvas');setStatus(f.slide?'E-6 正片冲洗中…':f.direct?'即显相纸显影中…':'底片冲洗中…',true);updateControls();++revision;
  try{if(!await operationTimer(f.direct?'即显相纸':f.slide?'E-6 反转冲洗':f.mono?'黑白负片冲洗':'C-41 彩色负片冲洗',filmBaths(f))){setStatus('已停下模拟冲洗 · 胶片仍保持潜影');return;}await renderTo(c,src,1100,'ideal',f.direct?opts:{...opts,negative:true},revision,true);negativeJob={src,opts};filmExposed=null;if(opts.format){$('format').value=opts.format;$('lens').value=M.defaultLens(opts.format);const geom=geomFor(src,opts,paperSettings());$('enlargerHeight').value=Math.max(.5,Math.min(30,Math.floor(geom.fitMagnification*10)/10));}negativePreview=f.direct&&!f.slide?null:c;instantPreview=f.direct&&!f.slide?c:null;busy=false;go(f.direct&&!f.slide?'finished':'choice');}
  catch(e){setStatus('冲洗失败：'+e.message);}finally{busy=false;updateControls();}
 };
 async function saveCanvas(c,filename){
+ if(/\.tiff?$/i.test(filename)){if(!c.filmRGB16)throw Error('缺少真实 16 位数据');const blob=FilmLabTIFF.blobRGB16(c.width,c.height,c.filmRGB16,{dpi:c.filmDPI||300,colorSpace:'srgb'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);return;}
  await new Promise((resolve,reject)=>c.toBlob(blob=>{if(!blob)return reject(Error('PNG 编码失败'));const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);resolve()},'image/png'));
 }
 $('negativeSave').onclick=async()=>{
- if(route!=='film'||!negativeJob||busy||positiveStock())return;busy=true;setStatus('底片正在本机导出…',true);updateControls();try{const c=document.createElement('canvas');await renderTo(c,negativeJob.src,4096,'ideal',{...negativeJob.opts,negative:true},revision,true);await saveCanvas(c,sourceName+'-negative.png');setStatus('底片已导出');}catch(e){setStatus(e.message);}finally{busy=false;updateControls();}
+ if(route!=='film'||!negativeJob||busy||positiveStock())return;busy=true;setStatus('底片正在本机导出…',true);updateControls();try{const c=document.createElement('canvas');const tiff=$('negativeExportFormat').value==='tiff';await renderTo(c,negativeJob.src,4096,'ideal',{...negativeJob.opts,negative:true,output16:tiff},revision,true);await saveCanvas(c,sourceName+'-negative.'+(tiff?'tiff':'png'));setStatus('底片已导出');}catch(e){setStatus(e.message);}finally{busy=false;updateControls();}
 };
 $('scanNow').onclick=async()=>{
- if(route!=='scanner'||!negativeJob||busy)return;busy=true;setStatus('正在本机扫描底片…',true);updateControls();const opts={...negativeJob.opts,scanEV:+$('scanEV').value,contrast:+$('contrast').value,scanTone:$('scanTone').value,scanColor:$('scanColor').value,scanSaturation:+$('scanSaturation').value,icc:selectedScannerICC(),scanGamma:+$('scanGamma').value,negative:false,slideScan:slideStock()},key=scanSel.value,format=negativeJob.opts.format||$('format').value,c=document.createElement('canvas');
- try{const token=++revision;if(opts.scanTone==='auto'){const calibration=document.createElement('canvas');await renderTo(calibration,negativeJob.src,600,key,{...opts,scanTone:'standard',scanEV:0,contrast:1,scanSaturation:1,scanGamma:1},token,true);opts.scanAuto=scanAutoLevels(calibration);}await renderTo(c,negativeJob.src,1100,key,opts,token,true);scanDone={opts,key,format};scanPreview=c;setPreview();setStatus('扫描完成 · '+M.SCANNERS[key].name);}
+ if(route!=='scanner'||!negativeJob||busy)return;busy=true;setStatus('正在本机扫描底片…',true);updateControls();const opts={...negativeJob.opts,scanEV:+$('scanEV').value,contrast:+$('contrast').value,scanTone:$('scanTone').value,scanColor:$('scanColor').value,scanSaturation:+$('scanSaturation').value,icc:selectedScannerICC(),scanGamma:+$('scanGamma').value,negative:false,slideScan:slideStock()},key=source?.negativeRGB?'ideal':scanSel.value,format=negativeJob.opts.format||$('format').value,c=document.createElement('canvas');
+ try{const token=++revision;if(opts.scanTone==='auto'){const calibration=document.createElement('canvas');await renderTo(calibration,negativeJob.src,600,key,{...opts,scanTone:'standard',scanEV:0,contrast:1,scanSaturation:1,scanGamma:1},token,true);opts.scanAuto=scanAutoLevels(calibration);}await renderTo(c,negativeJob.src,1100,key,opts,token,true);scanDone={opts,key,format};scanPreview=c;setPreview();setStatus(source?.negativeRGB?'实际负片反相完成':'扫描完成 · '+M.SCANNERS[key].name);}
  catch(e){setStatus('扫描失败：'+e.message);}finally{busy=false;updateControls();}
 };
 $('export').onclick=async()=>{
- if(busy||!source)return;const job=route==='scanner'?scanDone:route==='print'?developed:route==='finished'?negativeJob:route==='comparison'?comparisonItem()?.job:null;if(!job)return;busy=true;++revision;setStatus('本机导出 PNG…',true);updateControls();const opts=job.opts,key=job.key||'ideal',format=job.format||$('format').value,filmKey=opts.filmKey,name=sourceName,c=document.createElement('canvas'),limit=Math.min(4096,opts.paper||(positiveStock()&&!opts.slideScan)?Infinity:M.nativeCap(key,format));
- try{await renderTo(c,job.src||negativeJob.src,limit,key,opts,revision,true);if(opts.paper&&exportPaperSurface)paperSurface(c,geomFor(job.src||negativeJob.src,opts,opts.paper),undefined,1.15,finishKey(opts.paper));await saveCanvas(c,name+'-FilmLab-'+filmKey+'-'+(opts.paper?(opts.paper.mono?'SilverPrint':'RA4')+(exportPaperSurface?'-'+finishKey(opts.paper):''):key)+'.png');setStatus('PNG 已导出 · '+c.width+' × '+c.height+' · 原始文件未修改');}catch(e){setStatus('导出失败：'+e.message);}finally{busy=false;updateControls();}
+ if(busy||!source)return;const job=route==='scanner'?scanDone:route==='print'?developed:route==='finished'?negativeJob:route==='comparison'?comparisonItem()?.job:null;if(!job)return;busy=true;++revision;setStatus('本机导出 '+(exportKind==='tiff'?'16-bit TIFF':'PNG')+'…',true);updateControls();const opts=job.opts,key=job.key||'ideal',format=job.format||$('format').value,filmKey=opts.filmKey,name=sourceName,c=document.createElement('canvas'),limit=Math.min(4096,opts.paper||(positiveStock()&&!opts.slideScan)?Infinity:M.nativeCap(key,format));
+ try{await renderTo(c,job.src||negativeJob.src,limit,key,{...opts,output16:exportKind==='tiff'},revision,true);if(opts.paper){const g=geomFor(job.src||negativeJob.src,opts,opts.paper);c.filmDPI=c.width/(g.paperWidth/25.4);if(exportPaperSurface)paperSurface(c,g,undefined,1.15,finishKey(opts.paper));}await saveCanvas(c,name+'-FilmLab-'+filmKey+'-'+(opts.paper?(opts.paper.mono?'SilverPrint':'RA4')+(exportPaperSurface?'-'+finishKey(opts.paper):''):key)+'.'+(exportKind==='tiff'?'tiff':'png'));setStatus((exportKind==='tiff'?'16-bit TIFF':'PNG')+' 已导出 · '+c.width+' × '+c.height+' · 原始文件未修改');}catch(e){setStatus('导出失败：'+e.message);}finally{busy=false;updateControls();}
 };
-function paperSettings(){const n=id=>Math.max(.1,Math.min(180,Number($(id).value)||.1));return {mono:monoStock(),grade:$('grade').value,method:monoStock()?'cmy':$('method').value,headRef:$('headRef').value,c:+$('c').value,m:+$('m').value,y:+$('y').value,time:n('time'),r:n('r'),g:n('g'),b:n('b'),aperture:+$('aperture').value,lens:$('lens').value,magnification:+$('enlargerHeight').value,paperKey:$('paperStock').value,engine:FilmLabSpectral.supportsPrint(negativeJob?.opts.filmKey||films.value,{paperKey:$('paperStock').value,method:$('method').value,mono:monoStock()})?$('paperEngine').value:'legacy',finish:$('paperFinish').value,paperSize:$('paperSize').value,orientation:$('paperOrientation').value,focus:+$('focus').value,offsetX:projectionOffset.x,offsetY:projectionOffset.y};}
+function paperSettings(){const n=id=>Math.max(.1,Math.min(180,Number($(id).value)||.1));return {mono:monoStock(),grade:$('grade').value,method:monoStock()?'cmy':$('method').value,headRef:$('headRef').value,c:+$('c').value,m:+$('m').value,y:+$('y').value,time:n('time'),preflash:Math.max(0,Math.min(30,+$('preflash').value||0)),computeMode:$('computeMode').value,r:n('r'),g:n('g'),b:n('b'),aperture:+$('aperture').value,lens:$('lens').value,magnification:+$('enlargerHeight').value,paperKey:$('paperStock').value,engine:!source?.negativeRGB&&FilmLabSpectral.supportsPrint(negativeJob?.opts.filmKey||films.value,{paperKey:$('paperStock').value,method:$('method').value,mono:monoStock()})?$('paperEngine').value:'legacy',finish:$('paperFinish').value,paperSize:$('paperSize').value,orientation:$('paperOrientation').value,focus:+$('focus').value,offsetX:projectionOffset.x,offsetY:projectionOffset.y};}
 function printOpts(){return {...negativeJob.opts,paper:paperSettings(),negative:false,masks:JSON.parse(JSON.stringify(masks))};}
 function drawMask(){
  const c=$('maskCanvas');$('masknote').textContent=masks.length+' 道局部操作 · 蓝色遮挡，橙色加光（叠加提示）';const shown=route==='mask'&&!!negativeJob&&(masks.length||stroke||$('maskTool').value!=='none');c.classList.toggle('hide',!shown);if(!shown)return;
@@ -612,7 +668,7 @@ $('develop').onclick=async()=>{
  catch(e){setStatus('显影失败：'+e.message);}finally{busy=false;updateControls();}
 };
 function applyRecipe(p){
- $('headRef').value=M.ENLARGER_HEADS[p.headRef]?p.headRef:'generic';updateHeadControls();for(const n of ['c','m','y','time','r','g','b','aperture'])$(n).value=Number(p[n].toFixed(3));$('enlargerHeight').value=p.magnification||8;$('method').value=p.method;$('grade').value=p.grade;if(p.paperKey)$('paperStock').value=p.paperKey;$('paperEngine').value=p.engine||'legacy';$('paperFinish').value=finishKey(p);if(p.paperSize)$('paperSize').value=p.paperSize;if(p.orientation)$('paperOrientation').value=p.orientation;$('focus').value=p.focus||0;if(p.lens)$('lens').value=p.lens;projectionOffset={x:p.offsetX||0,y:p.offsetY||0};present();updateControls();setStatus('已采用试印参数 · 可继续绘制遮罩');
+ $('headRef').value=M.ENLARGER_HEADS[p.headRef]?p.headRef:'generic';updateHeadControls();for(const n of ['c','m','y','time','r','g','b','aperture'])$(n).value=Number(p[n].toFixed(3));$('preflash').value=p.preflash||0;$('computeMode').value=p.computeMode||'auto';$('enlargerHeight').value=p.magnification||8;$('method').value=p.method;$('grade').value=p.grade;if(p.paperKey)$('paperStock').value=p.paperKey;$('paperEngine').value=p.engine||'legacy';$('paperFinish').value=finishKey(p);if(p.paperSize)$('paperSize').value=p.paperSize;if(p.orientation)$('paperOrientation').value=p.orientation;$('focus').value=p.focus||0;if(p.lens)$('lens').value=p.lens;projectionOffset={x:p.offsetX||0,y:p.offsetY||0};present();updateControls();setStatus('已采用试印参数 · 可继续绘制遮罩');
 }
 
 function proofTotal(p){return p.method==='rgb'?p.r+p.g+p.b:p.time;}
@@ -669,7 +725,7 @@ async function proofs(type){
  const src=negativeJob.src,base=printOpts(),plan=stripTimes(),g=geomFor(src,base,base.paper),rect=proofRect(g),fullSheet=$('proofArea').value==='full',sampleRect=fullSheet&&type==='ring'?proofRect(g,true):rect;if(type==='strip'&&!plan.valid){setStatus(plan.error);return;}
  const entries=type==='strip'?plan.times.map(t=>{const p={...base.paper},total=p.method==='rgb'?p.r+p.g+p.b:p.time,mult=t/total;if(p.method==='rgb'){p.r*=mult;p.g*=mult;p.b*=mult}else p.time=t;return {p,label:t.toFixed(2)+' 秒',stripLabel:t.toFixed(1)+'s'};}):colorProofEntries(base.paper);
  const cut=cutPlan(type,base.paper,g,rect),id=++proofId,container=$('proofs');busy=true;setStatus('试样正在本机显影…',true);updateControls();try{
-  const phases=type==='strip'?entries.map(({p},i)=>({label:'试条 '+(i+1)+' / '+entries.length+' · '+entries[i].stripLabel,seconds:plan.times[i]-(i?plan.times[i-1]:0),tone:'lamp'})):entries.map(({p,label},i)=>({label:'色彩试印 '+(i+1)+' / '+entries.length+' · '+label,seconds:p.method==='rgb'?p.r+p.g+p.b:p.time,tone:'lamp'}));
+  const phases=type==='strip'?entries.map(({p},i)=>({label:'试条 '+(i+1)+' / '+entries.length+' · '+entries[i].stripLabel,seconds:plan.times[i]-(i?plan.times[i-1]:0)+(i===0?(base.paper.preflash||0):0),tone:'lamp'})):entries.map(({p,label},i)=>({label:'色彩试印 '+(i+1)+' / '+entries.length+' · '+label,seconds:(p.method==='rgb'?p.r+p.g+p.b:p.time)+(p.preflash||0),tone:'lamp'}));
   if(!await operationTimer(type==='strip'?'阶梯曝光 · 试条遮板':'色彩试印',phases)){setStatus('此次试印已撤回 · 保留上一份试样');return;}
   paperLedger=cut.next;if(!await operationTimer('试印冲洗',paperBaths(base.paper))){setStatus('此次试印已撤回 · 保留上一份试样');return;}
   const fragment=document.createDocumentFragment(),tiles=[],buttons=[];const batch={serial:++proofSerial,type,entries,buttons,selected:null,plan,area:$('proofArea').value,width:$('stripWidth').value,height:$('stripHeight').value,center:{...stripCenter},composite:null,note:'',axis:type==='strip'?(sampleRect.w*g.paperWidth>=sampleRect.h*g.paperHeight?'x':'y'):'',columns:'',colorGrid:type==='ring'&&base.paper.method==='cmy'&&[3,5].includes(Number($('ringLayout').value))?Number($('ringLayout').value):0};for(const [i,{p,label}] of entries.entries()){

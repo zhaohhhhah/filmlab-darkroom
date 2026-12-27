@@ -40,19 +40,19 @@ function newGrid(fn,min,max){
  for(let r=0;r<N;r++)for(let g=0;g<N;g++)for(let b=0;b<N;b++){const x=[r,g,b].map((v,k)=>min[k]+(max[k]-min[k])*v/(N-1));a.set(fn(x),gridIdx(r,g,b));}return {a,min,max};
 }
 function sample(grid,x){const {min,max,a}=grid,t=x.map((v,k)=>clamp((v-min[k])/Math.max(1e-9,max[k]-min[k]))*(N-1)),i=t.map(v=>Math.min(N-2,Math.floor(v))),p=t.map((v,k)=>v-i[k]),out=[0,0,0];for(let r=0;r<2;r++)for(let g=0;g<2;g++)for(let b=0;b<2;b++){const wt=(r?p[0]:1-p[0])*(g?p[1]:1-p[1])*(b?p[2]:1-p[2]),j=gridIdx(i[0]+r,i[1]+g,i[2]+b);out[0]+=wt*a[j];out[1]+=wt*a[j+1];out[2]+=wt*a[j+2];}return out;}
-function negativeGrid(key){
- if(negativeGrids.has(key))return negativeGrids.get(key);
- const src=root.FILMLAB_DATA.films[key],p=film(key),min=src.curves.map(c=>c[0]),max=src.curves.map(c=>c.at(-1)),a=new Float32Array(N**3*W);
- const levels=[0,1,2].map(k=>Array.from({length:N},(_,i)=>densityAt(p,k,inverseDensity(src.x,src.curves[k],min[k]+(max[k]-min[k])*i/(N-1))-src.ref)));
+function negativeGrid(key,concentrations=false){
+ const cacheKey=key+(concentrations?":concentration":":legacy");if(negativeGrids.has(cacheKey))return negativeGrids.get(cacheKey);
+ const src=root.FILMLAB_DATA.films[key],p=film(key),min=concentrations?[0,0,0]:src.curves.map(c=>c[0]),max=concentrations?p.max:src.curves.map(c=>c.at(-1)),a=new Float32Array(N**3*W);
+ const levels=[0,1,2].map(k=>Array.from({length:N},(_,i)=>concentrations?max[k]*i/(N-1):densityAt(p,k,inverseDensity(src.x,src.curves[k],min[k]+(max[k]-min[k])*i/(N-1))-src.ref)));
  for(let r=0;r<N;r++)for(let g=0;g<N;g++)for(let b=0;b<N;b++){const d=[levels[0][r],levels[1][g],levels[2][b]],j=((r*N+g)*N+b)*W;for(let w=0;w<W;w++)a[j+w]=transmission(p,d,w);}
- return keep(negativeGrids,key,{a,min,max},2);
+ return keep(negativeGrids,cacheKey,{a,min,max},2);
 }
 // Generic measured dichroic filter spectral shapes. The moving filter coverage
 // is approximated by a Beer-Lambert attenuation calibrated to dial units.
 function lampWeights(recipe,p){const cc=[recipe.c,recipe.m,recipe.y].map(v=>Math.max(0,v??0)*M.headProfile(recipe).scale),lamp=pack.illuminants['TH-KG3'],filters=pack.dichroic_filters.thorlabs,cover=cc.map(v=>1-10**(-v/100));return [0,1,2].map(k=>lamp.map((v,w)=>{let t=v;for(let c=0;c<3;c++)t*=1-cover[c]*(1-clamp(filters[w][c]??1));return t*p.sens[k][w];}));}
-function doseGrid(key,recipe){
- const cacheKey=[key,recipe.paperKey,recipe.headRef,recipe.c,recipe.m,recipe.y].join('|');if(doseGrids.has(cacheKey))return doseGrids.get(cacheKey);
- const neg=negativeGrid(key),p=paper(recipe.paperKey),weight=lampWeights(recipe,p),a=new Float32Array(N**3*3);
+function doseGrid(key,recipe,concentrations=false){
+ const cacheKey=[key,concentrations,recipe.paperKey,recipe.headRef,recipe.c,recipe.m,recipe.y].join('|');if(doseGrids.has(cacheKey))return doseGrids.get(cacheKey);
+ const neg=negativeGrid(key,concentrations),p=paper(recipe.paperKey),weight=lampWeights(recipe,p),a=new Float32Array(N**3*3);
  for(let j=0;j<N**3;j++){const b=j*W;let r=0,g=0,z=0;for(let w=0;w<W;w++){const t=neg.a[b+w];r+=t*weight[0][w];g+=t*weight[1][w];z+=t*weight[2][w];}a[j*3]=r;a[j*3+1]=g;a[j*3+2]=z;}
  return keep(doseGrids,cacheKey,{a,min:neg.min,max:neg.max},32);
 }
@@ -66,11 +66,12 @@ function reflectedLinear(p,d){
 function encode(lin){const Y=clamp(.2126*lin[0]+.7152*lin[1]+.0722*lin[2]),d=lin.map(v=>v-Y);let a=1;for(const v of d){if(v>0)a=Math.min(a,(1-Y)/v);else if(v<0)a=Math.min(a,-Y/v);}return d.map(v=>clamp(M.linearToSrgb(Y+a*v)));}
 function reflectGrid(key){if(reflectGrids.has(key))return reflectGrids.get(key);const p=paper(key),g=newGrid(d=>reflectedLinear(p,d),[0,0,0],p.max);return keep(reflectGrids,key,g,4);}
 function factor(o,seconds){return Math.max(0,((o.time??10)+seconds)/10)*(8/Math.max(1,Number(o.aperture)||8))**2*M.enlargerFactor(o);}
-function renderPaper(key,recipe){
- if(!supportsPrint(key,recipe))return null;const p=paper(recipe.paperKey),dose=doseGrid(key,recipe),reflect=reflectGrid(recipe.paperKey),white=encode(reflectedLinear(p,[0,0,0]));
- function pixel(d,seconds=0){const gain=factor(recipe,seconds),h=sample(dose,d),layers=h.map((v,k)=>densityAt(p,k,Math.log10(Math.max(1e-12,v*gain))));return encode(sample(reflect,layers));}
- return {pixel,white};
+function preflashDose(recipe,p){const strength=Math.max(0,Number(recipe.preflash)||0);if(!strength)return [0,0,0];const gain=factor({...recipe,time:strength},0);return lampWeights(recipe,p).map(w=>gain*w.reduce((a,b)=>a+b,0));}
+function renderPaper(key,recipe,concentrations=false){
+ if(!supportsPrint(key,recipe))return null;const p=paper(recipe.paperKey),dose=doseGrid(key,recipe,concentrations),reflect=reflectGrid(recipe.paperKey),white=encode(reflectedLinear(p,[0,0,0])),flash=preflashDose(recipe,p);
+ function pixel(d,seconds=0){const gain=factor(recipe,seconds),h=sample(dose,d),layers=h.map((v,k)=>densityAt(p,k,Math.log10(Math.max(1e-12,v*gain+flash[k]))));return encode(sample(reflect,layers));}
+ return {pixel,white,gpu:{doseGrid:dose,reflectGrid:reflect,paperX:p.x,paperCurves:p.curves,recipe,white,preflashDose:flash}};
 }
-function directPaper(key,recipe,d,seconds=0){const p=paper(recipe.paperKey),f=film(key),layers=filmConcentrations(key,d),weight=lampWeights(recipe,p),gain=factor(recipe,seconds),h=[0,0,0];for(let w=0;w<W;w++){const t=transmission(f,layers,w);for(let k=0;k<3;k++)h[k]+=t*weight[k][w];}return encode(reflectedLinear(p,h.map((v,k)=>densityAt(p,k,Math.log10(Math.max(1e-12,v*gain))))));}
+function directPaper(key,recipe,d,seconds=0,concentrations=false){const p=paper(recipe.paperKey),f=film(key),layers=concentrations?d:filmConcentrations(key,d),weight=lampWeights(recipe,p),gain=factor(recipe,seconds),flash=preflashDose(recipe,p),h=[0,0,0];for(let w=0;w<W;w++){const t=transmission(f,layers,w);for(let k=0;k<3;k++)h[k]+=t*weight[k][w];}return encode(reflectedLinear(p,h.map((v,k)=>densityAt(p,k,Math.log10(Math.max(1e-12,v*gain+flash[k]))))));}
 root.FilmLabSpectral={supportsFilm,supportsPrint,coupledExposure,renderPaper,directPaper,filmConcentrations};
 })(globalThis);

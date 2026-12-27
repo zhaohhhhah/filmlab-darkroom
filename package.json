@@ -1,12 +1,13 @@
 {
   "name": "filmlab-darkroom",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "private": true,
   "license": "GPL-3.0-or-later",
   "scripts": {
     "build": "node scripts/build.cjs",
-    "test": "node tests/spectral.cjs",
-    "serve": "python3 -m http.server 8080 --directory dist"
+    "test": "node tests/spectral.cjs && node tests/spectral-film.cjs && node tests/negative-import.cjs && node tests/tiff-export.cjs && node tests/webgpu-print.cjs",
+    "serve": "python3 -m http.server 8080 --directory dist",
+    "test:browser": "node scripts/build.cjs && node tests/workflow.cjs"
   },
   "dependencies": {
     "@colorhythm/libraw-wasm": "1.1.1"

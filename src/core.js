@@ -336,14 +336,14 @@ function headReference(o){const h=ENLARGER_HEADS[o?.headRef];return h?[0,80/h.sc
 function headSupportsFormat(key,format){return headProfile(key).coverage.includes(String(format));}
 function paperFactors(o){const aperture=(8/Math.max(1,Number(o.aperture)||8))**2*enlargerFactor(o);return o.method==='rgb'?[o.r??2.4,o.g??3.3,o.b??4.9].map((v,k)=>Math.max(0,v/[2.4,3.3,4.9][k])*aperture):[o.c??0,o.m??headReference(o)[1],o.y??headReference(o)[2]].map((v,k)=>Math.max(0,(o.time??10)/10)*aperture*10**(-(v-headReference(o)[k])*headProfile(o).scale/100));}
 function paperPixel(d,ref,o={},localSeconds=0){
- const p=paperProfile(o),k=paperCalibrationFor(p,o);
+ const p=paperProfile(o),k=paperCalibrationFor(p,o),flash=Math.max(0,Number(o.preflash)||0)/10*(8/Math.max(1,Number(o.aperture)||8))**2*enlargerFactor(o);
  if(p.mono){
   const tr=.5*10**(-d[1])+.5*10**(-d[2]),trref=.5*10**(-ref[1])+.5*10**(-ref[2]);
-  const h=Math.max(1e-12,((o.time??10)+localSeconds)/10*(8/Math.max(1,Number(o.aperture)||8))**2*enlargerFactor(o)*k.speed*tr/Math.max(1e-12,trref));
+  const h=Math.max(1e-12,((o.time??10)+localSeconds)/10*(8/Math.max(1,Number(o.aperture)||8))**2*enlargerFactor(o)*k.speed*tr/Math.max(1e-12,trref)+flash*k.speed);
   const v=clamp(linearToSrgb(10**(-interp(k.x,k.curves[0],k.refs[0]+Math.log10(h)))));return [v,v,v];
  }
  const factors=paperFactors(o),local=Math.max(0,1+localSeconds/Math.max(.1,o.method==='rgb'?(o.r??2.4)+(o.g??3.3)+(o.b??4.9):(o.time??10)));
- return d.map((v,i)=>{let h=factors[i]*local*10**(ref[i]-v),logh=k.refs[i]+Math.log10(Math.max(1e-12,h));return clamp(linearToSrgb(10**(-interp(k.x,k.curves[i],logh))));});
+ return d.map((v,i)=>{let h=factors[i]*local*10**(ref[i]-v)+flash,logh=k.refs[i]+Math.log10(Math.max(1e-12,h));return clamp(linearToSrgb(10**(-interp(k.x,k.curves[i],logh))));});
 }
 const rgbToXYZ=([r,g,b])=>[.4124564*r+.3575761*g+.1804375*b,.2126729*r+.7151522*g+.0721750*b,.0193339*r+.1191920*g+.9503041*b];
 const xyzToRGB=([x,y,z])=>[3.2404542*x-1.5371385*y-.4985314*z,-.969266*x+1.8760108*y+.041556*z,.0556434*x-.2040259*y+1.0572252*z];
