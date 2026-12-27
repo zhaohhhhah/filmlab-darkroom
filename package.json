@@ -1,0 +1,14 @@
+{
+  "name": "filmlab-darkroom",
+  "version": "0.22.0",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "build": "node scripts/build.cjs",
+    "test": "node tests/spectral.cjs",
+    "serve": "python3 -m http.server 8080 --directory dist"
+  },
+  "dependencies": {
+    "@colorhythm/libraw-wasm": "1.1.1"
+  }
+}

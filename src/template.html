@@ -1,0 +1,944 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'">
+<title>FilmLab · 数字暗房</title>
+<style>
+:root{color-scheme:dark;--bg:#131515;--panel:#1c201f;--panel2:#171a19;--line:#353c38;--text:#f1ece1;--muted:#a2aaa3;--amber:#efc486;--green:#a5c5b0;--paper:#eae4d6;--shadow:0 20px 60px #08090888}*{box-sizing:border-box}html{background:var(--bg);color:var(--text);scrollbar-color:#474a45 #181b19}body{margin:0;min-height:100vh;font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif;background:radial-gradient(ellipse at 50% 8%,#242b27 0,transparent 60%),var(--bg)}button,input,select{font:inherit}button,select,input[type=number]{border:1px solid var(--line);border-radius:9px;background:#292f2b;color:var(--text);padding:10px 13px;cursor:pointer}button{transition:background .15s,border-color .15s,color .15s}button:hover:not(:disabled){border-color:var(--amber);background:#34382e}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--amber);outline-offset:3px}button:disabled,select:disabled,input:disabled{opacity:.38;cursor:not-allowed}button.primary{background:var(--amber);color:#211b12;border-color:var(--amber);font-weight:660}button.primary:hover:not(:disabled){background:#f7d9aa}button.secondary{background:#252b27}button.ghost{background:transparent}button.danger{color:#e9b5a5}a{color:var(--amber);text-underline-offset:3px}.hide{display:none!important}[hidden]{display:none!important}.shell{max-width:1600px;margin:auto;padding:0 clamp(18px,3vw,52px)}header{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);min-height:76px}.brand{display:flex;align-items:center;gap:14px}.wordmark{font-size:25px;font-weight:700;letter-spacing:.07em;color:#f7eade;line-height:1.15}.wordmark em{font-style:normal;color:var(--amber)}.brand-sub{font-size:11px;color:var(--muted);letter-spacing:.12em;margin-top:3px}.brand-icon{height:39px;width:39px;display:grid;place-items:center;border:1px solid #6e6653;border-radius:11px;background:linear-gradient(135deg,#382f24,#161b18);box-shadow:inset 0 0 12px #0006;font-size:20px;color:var(--amber)}.header-right{display:flex;gap:12px;align-items:center}.localbadge{font-size:11px;color:var(--green);border:1px solid #3f5648;background:#222f2599;padding:5px 9px;border-radius:100px;white-space:nowrap}.localbadge::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:6px;background:#9fc7a9;box-shadow:0 0 9px #93bfa2}.project{min-width:0;max-width:250px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:12px}.navrail{display:flex;gap:6px;overflow-x:auto;align-items:center;padding:13px 0 11px;border-bottom:1px solid var(--line);scrollbar-width:thin}.navrail button{padding:7px 12px;white-space:nowrap;border-color:transparent;background:transparent;color:var(--muted);font-size:12px;display:flex;align-items:center;gap:9px}.navrail button span{width:23px;height:23px;border:1px solid #4a5049;border-radius:50%;display:grid;place-items:center;font-size:10px;color:#c3c9c0;font-family:ui-monospace,SFMono-Regular,monospace}.navrail button[aria-current=step]{background:#352e22;color:#f3d7a9;border-color:#67583c}.navrail button[aria-current=step] span{background:var(--amber);color:#21180d;border-color:var(--amber)}.navrail button.done span{background:#2b4232;color:#b8d8bd;border-color:#536f5b}.navrail button:disabled{opacity:.36}.pagehead{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin:24px 0 22px}.eyebrow{font:11px ui-monospace,SFMono-Regular,monospace;letter-spacing:.15em;color:var(--amber);margin:0 0 8px;text-transform:uppercase}.pagehead h1{margin:0;font-size:clamp(28px,4vw,43px);line-height:1.15;font-weight:640;letter-spacing:-.03em}.pagehead p:last-child{margin:9px 0 0;color:var(--muted);max-width:720px;font-size:14px}.session-chip{font-size:11px;color:#b3bcaf;border:1px solid #424b41;border-radius:7px;padding:8px 12px;white-space:nowrap}.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(285px,340px);gap:18px;align-items:start}.workbody{display:flex;flex-direction:column;gap:16px;min-width:0}.box{background:linear-gradient(155deg,#212622,#191d1b);border:1px solid var(--line);border-radius:15px;overflow:hidden;box-shadow:0 10px 30px #08090825}.device-box{position:relative;overflow:hidden;min-height:400px;background:radial-gradient(ellipse at 50% 48%,#3b4036 0,#202520 48%,#151815 100%);border:1px solid #41473d;isolation:isolate}.device-top{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #454c4038;color:#b7bdb1;letter-spacing:.06em;font-size:11px;background:#16191666}.device-top span:first-child{color:var(--amber);font:11px ui-monospace,SFMono-Regular,monospace;letter-spacing:.12em}.device-stage{position:relative;min-height:370px;max-height:470px;height:clamp(370px,38vw,460px);display:grid;place-items:stretch;overflow:hidden}.device-stage:empty::after{content:'暗房工作台';display:grid;place-items:center;color:#c9d1c3;letter-spacing:.15em;font:13px ui-monospace,monospace}.device-caption{border-top:1px solid #454c4055;padding:10px 16px;color:#a9b4a5;font-size:12px}.controls{padding:20px;position:sticky;top:8px;min-width:0}.controls h2{margin:0 0 9px;font-size:19px;letter-spacing:-.01em}.controls .intro{margin:0 0 17px;color:var(--muted);font-size:13px}.row{margin:15px 0;min-width:0}.row label{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#e0e3d9;margin-bottom:7px}.row select,.row input[type=number]{width:100%;min-width:0}.row input[type=number]{background:#151b18;cursor:text}.range{width:100%;accent-color:var(--amber);cursor:ew-resize}.value{font:12px ui-monospace,SFMono-Regular,monospace;color:var(--amber);white-space:nowrap}.control-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}.control-grid .row{margin:8px 0}.small{font-size:12px;color:#a9b4a5;margin:8px 0 0;line-height:1.55}.intro-note{font-size:12px;color:#a9b4a5;margin:14px 0 0;border:1px solid #3b4337;background:#192119;padding:11px 12px;border-radius:9px}.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}.actions button{flex:1 1 98px}.divider{border:0;border-top:1px solid var(--line);margin:20px 0}.imagebox header{min-height:auto;padding:11px 14px;background:#171c18;color:#c6cfc1}.imagebox header h2{margin:0;font-size:12px;font-weight:500}.imagebox header span{color:var(--muted);font-size:11px}.panes{display:flex;gap:10px;padding:10px;background:#111612;align-items:start}.pane{flex:1;min-width:0;padding:1px}.pane h3{font-size:12px;color:#b1bbae;font-weight:500;letter-spacing:.04em;margin:3px 3px 8px}.pane canvas{display:block;width:100%;height:auto;max-height:min(43vh,520px);object-fit:contain;border:1px solid #42473d;border-radius:4px;background:#070b08}.printwrap{position:relative;display:block;width:100%;line-height:0}.printwrap canvas{max-height:none}.printwrap #maskCanvas{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;touch-action:none;cursor:crosshair}.preview-empty{padding:36px 20px;text-align:center;color:#8c9b8b;font-size:13px}.preview-empty::before{content:'';display:block;width:54px;height:35px;border:2px dashed #596653;margin:0 auto 14px;border-radius:6px}.statusbar{margin-top:18px;padding:12px 16px;background:#171d18;border:1px solid #364333;border-radius:11px;color:#a9c8a8;min-height:48px;display:flex;justify-content:space-between;align-items:center;gap:10px}.status-icon{height:10px;width:10px;display:inline-block;border-radius:100%;border:2px solid #779e79;margin-right:9px;vertical-align:middle}.statusbar .meta{color:#9fae9a;font-size:11px;white-space:nowrap}.statusbar.running .status-icon{border-top-color:var(--amber);animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.footnav{display:flex;justify-content:space-between;gap:12px;padding:18px 0 24px}.footnav button{min-width:145px;display:flex;align-items:center;gap:12px;justify-content:space-between}.footnav button.primary{min-width:190px}.footnav button span{font-size:16px}.choicegrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.choicecard{display:block;text-align:left;padding:22px;min-height:180px;background:linear-gradient(150deg,#353a30,#222924);border:1px solid #53594b;border-radius:13px;position:relative}.choicecard .choice-label{display:block;font:11px ui-monospace,SFMono-Regular,monospace;color:var(--amber);letter-spacing:.12em;margin-bottom:19px}.choicecard strong{font-size:24px;display:block;letter-spacing:-.02em;margin-bottom:7px}.choicecard p{color:#b7c1b3;font-size:13px;margin:0;max-width:270px}.choicecard .arrow{position:absolute;right:20px;bottom:18px;font-size:21px;color:var(--amber)}.choicecard.done{border-color:#6b8f70}.proofbox{padding:18px}.proofbox h2{font-size:18px;margin:0 0 8px}.proofs{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:10px;margin-top:12px}.proofs button{padding:5px;text-align:left;font-size:12px;background:#252820;border:1px solid #4d5347}.proofs button:hover{border-color:var(--amber)}.proofs button.picked{border-color:var(--amber);outline:1px solid var(--amber);background:#403421;color:#f8d8a3}.proofs canvas{display:block;width:100%;height:auto;margin-bottom:6px;background:#000;border:1px solid #40453a}.proofs button span{display:block;padding:3px 5px}.proofstrip{display:block;max-width:680px;width:100%;height:auto;margin:14px auto;border:8px solid #e3ded6;border-radius:3px}.mask-help{display:flex;gap:13px;flex-wrap:wrap;margin:8px 0;font-size:12px;color:var(--muted)}.mask-help i{width:9px;height:9px;display:inline-block;vertical-align:middle;border-radius:50%;margin-right:5px}.mask-help i.dodge{background:#78d2ff}.mask-help i.burn{background:#ffaa46}.control-kv{display:grid;grid-template-columns:1fr auto;gap:8px;color:#b1bbaa;font-size:13px;padding:10px 0;border-bottom:1px solid #363d34}.control-kv b{font-weight:500;color:#ebdfcc}.session-img{font-size:11px;color:#acb9a9;margin-top:8px;overflow-wrap:anywhere}.filedrop{width:100%;display:grid;place-items:center;min-height:123px;border:1px dashed #6b7963;background:#242d2399;color:#dacbb0;text-align:center;gap:6px;border-radius:12px;padding:20px}.filedrop strong{font-size:19px;font-weight:650}.filedrop small{color:#b4bea9;line-height:1.5}.filedrop:hover{border-color:var(--amber)}.filedrop.dragging{border:2px solid #f1c988;background:#403925}.selected-source{padding:13px;background:#202b21;border:1px solid #415442;border-radius:9px;margin-top:12px}.selected-source strong{display:block;font-weight:600;margin-bottom:4px;color:#d7ead3}.brandbar{display:flex;gap:8px;align-items:center}.backnote{font-size:12px;color:var(--muted)}.technical-stats{display:none}footer{text-align:center;padding:8px 18px 32px;font-size:12px;color:#869682}footer a{color:#a8b3a1}dialog{max-width:min(780px,93vw);max-height:85vh;overflow:auto;border:1px solid #4e574b;border-radius:14px;background:#202620;color:#e4eadf;padding:25px}dialog button{float:right}dialog::backdrop{background:#000b}dialog a{color:var(--amber)}.choice-route .workspace{grid-template-columns:1fr}.choice-route .choicegrid{max-width:none;order:0}.choice-route .device-box{order:-1}.choice-route .imagebox{display:none}.choice-route .controls{display:none}.choice-route .device-stage{height:clamp(350px,33vw,470px)}.proof-route .device-stage,.mask-route .device-stage{height:390px;min-height:330px}.mask-route .device-stage{height:380px}.proof-route .device-box,.mask-route .device-box{min-height:auto}.mask-route .panes .pane:last-child{max-width:850px;margin:auto}.mask-route .panes .pane canvas{max-height:none}.proof-route .imagebox{display:none}.finished-route .device-stage{height:350px;min-height:330px}.finished-route .controls{min-height:280px}.mask-route .imagebox{order:-1}.mask-route .panes{padding:12px}.mask-route .device-box{order:1}
+@media(max-width:1050px){.workspace{grid-template-columns:minmax(0,1fr) minmax(270px,310px)}.device-stage{min-height:330px;height:38vw}.controls{padding:16px}.pagehead{margin:18px 0}.project{max-width:160px}}
+@media(max-width:800px){.workspace{grid-template-columns:1fr;gap:14px}.controls{position:static;order:-1}.workbody{gap:13px}.device-stage{height:360px;min-height:290px}.device-box{min-height:auto}.pagehead h1{font-size:33px}.session-chip,.project{display:none}.pagehead{margin:19px 0}.choicecard strong{font-size:22px}.choicegrid{gap:10px}.choicecard{min-height:165px;padding:16px}.statusbar{margin-top:13px}.footnav{padding-bottom:18px}.footnav button{min-width:100px}.footnav button.primary{min-width:130px}.mask-route .imagebox{order:-2}.imagebox .pane canvas{max-height:50vh}.mask-route .imagebox .pane canvas{max-height:none}.header-right{gap:8px}.header-right .ghost{padding:7px 9px;font-size:12px}}
+@media(max-width:480px){header{min-height:64px}.brand{gap:7px}.brand-icon{width:31px;height:31px;border-radius:8px;font-size:16px}.wordmark{font-size:21px}.brand-sub{font-size:9px;letter-spacing:.05em}.localbadge{display:none}.navrail{padding:10px 0}.navrail button{padding:5px 9px;font-size:11px;gap:6px}.navrail button span{width:20px;height:20px}.pagehead h1{font-size:29px}.pagehead p:last-child{font-size:13px}.device-stage{height:300px;min-height:270px}.choicegrid{grid-template-columns:1fr}.choicecard{min-height:140px}.panes{flex-direction:column}.pane{width:100%;flex:auto}.control-grid{gap:4px 10px}.proofs{grid-template-columns:repeat(2,minmax(0,1fr))}.statusbar .meta{display:none}.footnav button{font-size:13px;min-width:auto}.footnav button.primary{min-width:120px}}
+@media(max-width:800px){.workspace>.workbody{display:contents}.workspace .device-box{order:0}.workspace>.controls{order:1;position:static}.workspace .imagebox,.workspace .proofbox{order:2}.workspace .choicegrid{order:1}.choice-route .workspace .device-box{order:0}.choice-route .workspace .choicegrid{order:1}.mask-route .workspace .imagebox{order:-2}.mask-route .workspace>.controls{order:-1}.mask-route .workspace .device-box{order:1}}
+.fd-studio{position:relative;min-width:0;width:100%;height:100%;min-height:0;overflow:hidden;border-radius:14px;border:1px solid #45423b;background:radial-gradient(ellipse at 50% 38%,#49463c 0,#302f29 35%,#1d201f 69%,#151817 100%);box-shadow:inset 0 0 65px #121514a0;isolation:isolate;user-select:none;-webkit-user-select:none}
+.fd-studio[data-kind=choice]{height:100%;min-height:0}
+.fd-canvas{width:100%!important;height:100%!important;max-height:none!important;display:block;touch-action:none;cursor:grab;position:absolute;inset:0;background:transparent!important;outline:none}
+.fd-canvas.fd-orbiting{cursor:grabbing!important}.fd-hotspots{position:absolute;inset:0;pointer-events:none;z-index:2}.fd-hotspot{position:absolute;pointer-events:auto;touch-action:none;display:flex!important;gap:5px;align-items:center!important;justify-content:flex-start!important;height:auto;min-height:29px;min-width:0;padding:5px 7px!important;background:rgba(30,32,29,.93)!important;border:1px solid #69655a!important;border-radius:7px!important;color:#f1eadb!important;font:10px/1.25 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif!important;box-shadow:0 4px 14px rgba(0,0,0,.28);white-space:nowrap;max-width:44%;cursor:pointer!important;transition:border-color .12s,background .12s}
+.fd-hotspot:hover,.fd-hotspot:focus-visible{border-color:#edc47f!important;outline:none;background:#343329!important}.fd-hotspot.fd-adjust{cursor:ns-resize!important}.fd-hotspot.fd-primary{border-color:#ceac70!important;background:#352b1e!important;color:#f4d8a6!important}.fd-hotspot:disabled{opacity:.55;cursor:default!important}.fd-mark{width:6px;height:6px;border-radius:50%;background:#d8b577;box-shadow:0 0 5px #e0b66a66;flex:none}.fd-adjust .fd-mark{border:1px solid #d8b577;background:transparent;box-shadow:none;border-radius:2px;transform:rotate(45deg)}.fd-name{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}.fd-value{font:9px/1.25 ui-monospace,SFMono-Regular,monospace;color:#e8bc78;max-width:74px;overflow:hidden;text-overflow:ellipsis}.fd-value:empty{display:none}.fd-top,.fd-foot{position:absolute;left:12px;right:12px;display:flex;align-items:center;justify-content:space-between;pointer-events:none;z-index:3;font-size:10px}.fd-top{top:11px;color:#c2bfb1}.fd-caption{font-size:12px;font-weight:600;letter-spacing:.10em;color:#e8e0cc}.fd-state{font:10px ui-monospace,monospace;border:1px solid #74807369;color:#becbb7;padding:3px 7px;border-radius:30px;background:#1d231dc9}.fd-foot{bottom:8px;color:#b5b3a4}.fd-foot span{font-size:10px}.fd-reset-view{pointer-events:auto;padding:4px 8px!important;font:10px/1.25 sans-serif!important;color:#c8c4b7!important;background:#1c201ec0!important;border:1px solid #5d6055!important;border-radius:6px!important;cursor:pointer}.fd-reset-view:hover{border-color:#d8b577!important}.fd-reset-view:focus-visible{outline:2px solid #d8b577;outline-offset:2px}
+@media(min-width:1000px){.fd-hotspot{font-size:11px!important;padding:6px 8px!important;min-height:31px}.fd-value{font-size:10px;max-width:86px}.fd-top,.fd-foot{left:16px;right:16px}}
+@media(max-width:520px){.fd-studio{height:100%;min-height:0;border-radius:12px}.fd-studio[data-kind=choice]{height:100%;min-height:0}.fd-hotspot{max-width:39%;padding:5px!important;min-height:28px;gap:4px;font-size:9px!important;white-space:normal}.fd-name{white-space:normal}.fd-value{font-size:8px;max-width:39px}.fd-foot span{font-size:9px}.fd-mark{width:5px;height:5px}}
+@media(prefers-reduced-motion:reduce){.fd-hotspot{transition:none}}
+/* The geometry canvas is independently composited under the pointer/leader
+   canvas. Keep native sizes until a real resize, to avoid blank flashes. */
+.fd-mesh{position:absolute;inset:0;width:100%!important;height:100%!important;max-height:none!important;display:block;pointer-events:none;background:transparent!important;z-index:1}
+.fd-ground-shadow{position:absolute;pointer-events:none;transform:translate(-50%,-50%);background:radial-gradient(ellipse,rgba(0,0,0,.59) 0,rgba(0,0,0,.32) 35%,transparent 73%);z-index:0}
+.fd-canvas{z-index:2}.fd-hotspots{z-index:3}.fd-top,.fd-foot{z-index:4}
+.fd-hotspot{transition:border-color .12s,background .12s}
+.fd-projection-readout{position:absolute;left:50%;bottom:35px;transform:translateX(-50%);max-width:calc(100% - 30px);width:max-content;padding:5px 8px;border:1px solid #8a837061;border-radius:6px;background:#1a201ebf;color:#e5dfd0;z-index:4;pointer-events:none;white-space:nowrap;font:10px/1.35 ui-monospace,SFMono-Regular,monospace;letter-spacing:.01em;box-shadow:0 3px 10px #1014135c}
+.fd-projection-readout.fd-overflow{border-color:#d0a36a80;color:#f1c688}.fd-projection-readout[hidden]{display:none!important}
+@media(max-width:520px){.fd-projection-readout{font-size:8px;white-space:normal;text-align:center;max-width:calc(100% - 85px);bottom:29px;line-height:1.35}}
+
+.projection-box{order:-2}.projection-box header{padding:12px 16px;min-height:0;flex-wrap:wrap;background:#171b17}.projection-box h2{margin:0;color:#eee7d9;font-size:16px}.projection-box header span{color:var(--muted);font-size:12px}.projection-tools{display:flex;gap:6px;flex-wrap:wrap}.projection-tools button{font-size:12px;padding:7px 10px}.projection-tools [aria-pressed=true]{background:#51402a;color:#f6dbb0;border-color:#b29260}.projection-stage{background:#111713;padding:8px;display:grid;place-items:center}.projection-stage canvas{width:min(100%,760px);display:block;height:auto;max-height:none;touch-action:none;cursor:crosshair}.projection-box>.small{margin:0;padding:10px 14px}.paper-curve{padding:8px 10px;border:1px solid #41483c;border-radius:9px;font-size:12px;color:var(--muted)}.paper-curve summary{cursor:pointer}.lightbar{height:8px;border-radius:6px;overflow:hidden;display:flex;margin:6px 0;background:#1b1f19}.lightbar i{height:100%;display:block}.lightbar #lightR{background:#e88e7d}.lightbar #lightG{background:#9acb9c}.lightbar #lightB{background:#7b9fdc}.paper-curve canvas{width:100%;height:auto;display:block}.compact{margin:5px 0;gap:5px}.compact button{padding:7px;font-size:12px;flex-basis:72px}#proofControls .row{margin:9px 0} .enlarger-route .controls{position:static}.enlarger-route .device-stage{height:380px}.enlarger-route .imagebox{display:none}.enlarger-route .proofbox{order:-1}
+@media(max-width:800px){.enlarger-route .workspace .projection-box{order:-3}.enlarger-route .workspace .controls{order:-2}.enlarger-route .workspace .proofbox{order:-1}.enlarger-route .workspace .device-box{order:1}.projection-stage canvas{max-height:none}.projection-tools{width:100%}.projection-tools button{flex:1}}
+
+.device-stage .fd-studio{height:100%!important;max-height:100%;width:100%;border-radius:0;border:0;align-self:stretch}.choice-route .device-stage .fd-studio{height:100%!important}@media(max-width:800px){.proof-route .device-stage,.mask-route .device-stage,.finished-route .device-stage{height:355px;min-height:320px}}@media(max-width:480px){.device-stage,.choice-route .device-stage,.proof-route .device-stage,.mask-route .device-stage,.finished-route .device-stage{height:335px;min-height:335px}}
+
+
+/* v0.5 — compact, viewport-based darkroom workbench. */
+.workview-switch{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:none;padding:0 2px;color:var(--muted);font-size:11px;order:-10}
+.view-options{display:flex;gap:4px;min-width:0;flex-wrap:wrap}
+.view-options button{font-size:12px;padding:7px 12px;background:#232a24;border-radius:7px;white-space:nowrap}
+.view-options button[aria-pressed="true"]{color:#241d13;background:var(--amber);border-color:var(--amber);font-weight:650}
+.workbody[data-workview="projection"] #deviceBox,.workbody[data-workview="device"] #projectionBox,.workbody[data-workview="proof"] #deviceBox,.workbody[data-workview="proof"] #projectionBox{display:none}
+body:not(.enlarger-route) .workbody #deviceBox{display:flex}
+body:not(.enlarger-route) .workbody[data-workview="projection"] #deviceBox{display:flex}
+.workbody[data-workview="proof"] #proofbox{flex:1 1 auto;min-height:0;overflow:auto}
+.workdock{display:flex;align-items:center;flex-wrap:wrap;gap:8px;justify-content:space-between;margin-top:10px}
+.workdock .statusbar{flex:1 1 300px;margin:0;min-width:0}
+.workdock .footnav{display:flex;padding:0;gap:7px;flex:none}
+.workdock footer{margin:0;font-size:11px;padding:6px 2px}
+.control-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 5px;border-bottom:1px solid #454c40;padding-bottom:5px}
+.control-section-head h2{font-size:15px;margin:0;white-space:nowrap}
+.control-section-head>span{font-size:10px;color:var(--muted);white-space:nowrap}
+.enlarger-route .controls{padding:12px 14px}
+.enlarger-route .controls .row{margin:3px 0 5px}
+.enlarger-route .controls .row label{margin-bottom:3px;font-size:12px;gap:4px}
+.enlarger-route .controls .row select,.enlarger-route .controls .row input[type="number"]{padding:5px 7px;font-size:12px;min-height:29px;border-radius:6px}
+.enlarger-route .controls .range{height:18px;margin:0}
+.enlarger-route .controls .small{font-size:11px;line-height:1.25;margin:3px 0}
+.enlarger-route #paperName{display:none}
+.enlarger-route .control-grid{gap:4px 8px}
+.geom-row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.geom-row #geometryNote{font-size:10px;flex:1;line-height:1.3}
+.geom-row .paper-curve{font-size:10px;flex:none;padding:3px 5px;max-width:100%}
+.geom-row .paper-curve[open]{flex:1;max-width:180px}
+.geom-row .paper-curve[open] #paperCurve{max-height:100px}
+.enlarger-route .actions.compact{margin:4px 0;gap:5px}
+.enlarger-route .actions.compact button{padding:5px 6px;font-size:11px}
+.optics-pair,.light-method{display:grid;grid-template-columns:1fr 1fr;gap:5px 10px;align-items:start}
+.optics-pair .row{position:relative}
+.optics-pair .mini-reset{position:absolute;right:0;top:-2px;padding:1px 4px;font-size:10px;transform:translateY(22px);z-index:1;background:#292f2b;border-radius:4px}
+.optics-pair #focus{width:calc(100% - 35px)}
+.color-head{margin-top:8px}
+.light-method #methodRow,.light-method #gradeRow{grid-column:1}
+.light-method>.row:last-child{grid-column:2}
+.enlarger-route #cmy #filters,.enlarger-route #rgb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.enlarger-route #cmy{display:grid;grid-template-columns:minmax(0,3fr) minmax(83px,1fr);gap:12px}
+.enlarger-route #cmy:has(#filters.hide){grid-template-columns:1fr}
+.enlarger-route #lightBalance{display:grid;grid-template-columns:auto minmax(40px,1fr) auto;align-items:center;gap:6px;white-space:nowrap;margin:3px 0 7px}
+.enlarger-route #lightBalance .lightbar{margin:0;height:6px}
+.enlarger-route #lightRatio{font-size:10px}
+.enlarger-route #proofControls{border-top:1px solid #454c40;padding-top:8px;margin-top:8px}
+.proof-entry{display:grid;grid-template-columns:1fr 2fr;gap:8px;align-items:start}
+.enlarger-route .proof-entry .control-grid{gap:8px}
+.enlarger-route #stripPosition{display:block;font-size:10px}
+.enlarger-route .proof-base{display:none}
+.enlarger-route .strip-count{display:grid;grid-template-columns:92px 1fr;gap:8px;align-items:center}
+.enlarger-route .strip-count label{margin:0!important}
+.enlarger-route #stripPlan{margin:3px 0;font-size:10px;overflow-wrap:anywhere}
+.enlarger-route #proofControls .actions{display:flex;margin:5px 0 0;gap:6px}
+.enlarger-route #proofControls .actions button{padding:7px 6px;font-size:12px;font-weight:600}
+.enlarger-route #proofbox{padding:9px 11px;max-width:100%;min-width:0}
+.proofhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.proofhead h2{margin:0;font-size:14px;white-space:nowrap}
+.proofhead #proofnote{margin:0;font-size:10px;flex:1;min-width:100px}
+.proof-static{color:var(--muted);font-size:10px;white-space:nowrap}
+.proof-content{display:flex;align-items:stretch;gap:9px;min-width:0}
+.proof-content #stepped{flex:none;width:auto;height:auto;max-width:34%;max-height:115px;object-fit:contain;margin:8px 0 0;border-width:4px;background:#111612;align-self:center}
+.proof-content .proofs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(80px,1fr);grid-template-columns:none;gap:6px;overflow-x:auto;overflow-y:hidden;flex:1;min-width:0;margin-top:8px;padding:2px 1px 4px;scrollbar-width:thin}
+.proof-content .proofs:empty{display:none}
+.proof-content .proofs button{min-width:0;padding:3px;display:flex;flex-direction:column;gap:0;justify-content:space-between}
+.proof-content .proofs canvas{height:auto;width:100%;max-height:91px;object-fit:contain;margin:0;border:none}
+.proof-content .proofs button span{padding:2px 3px;font-size:10px;white-space:normal}
+.workbody[data-workview="proof"] .proof-content{display:flex;flex-direction:column;gap:12px;overflow:auto}
+.workbody[data-workview="proof"] .proof-content #stepped{width:auto;height:auto;max-width:100%;max-height:48vh;margin:7px auto;object-fit:contain}
+.workbody[data-workview="proof"] .proof-content .proofs{grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));overflow:visible}
+.workbody[data-workview="proof"] .proof-content .proofs canvas{max-height:220px}
+.workbody[data-workview="proof"] .proof-content .proofs button span{font-size:12px}
+.workbody[data-workview="proof"] .proofhead{padding-bottom:10px}
+
+@media(min-width:801px){
+ html,body{height:100%;overflow:hidden}
+ body .shell{height:100dvh;display:flex;flex-direction:column;max-width:1680px;padding:0 clamp(14px,2vw,32px)}
+ .shell>header{min-height:52px;height:52px;flex:none}
+ .shell>header .brand-icon{height:32px;width:32px}
+ .shell>header .wordmark{font-size:21px}.shell>header .brand-sub{font-size:9px}
+ .shell>header #newProject{padding:6px 9px}
+ .navrail{flex:none;padding:5px 0;min-height:37px}
+ .navrail button{padding:4px 9px;gap:5px}.navrail button span{height:20px;width:20px}
+ .pagehead{flex:none;margin:9px 0 10px;align-items:center}
+ .pagehead h1{font-size:clamp(20px,2.4vw,31px)}
+ .pagehead .eyebrow{margin:0 0 3px;font-size:9px}
+ .pagehead p:last-child{display:none}
+ .session-chip{padding:4px 8px}
+ .workspace,.choice-route .workspace{flex:1 1 auto;min-height:0;gap:12px;align-items:stretch;overflow:hidden}
+ .workspace{grid-template-columns:minmax(0,1fr) minmax(285px,340px)}
+ .enlarger-route .workspace{grid-template-columns:minmax(0,1fr) minmax(385px,450px)}
+ .controls,.enlarger-route .controls{position:relative;top:0;min-height:0;height:100%;overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain;box-shadow:none}
+ .workbody{min-height:0;height:100%;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+ .device-box,.choice-route .device-box,.mask-route .device-box,.enlarger-route .device-box{min-height:0;flex:1 1 40%;display:flex;flex-direction:column}
+ .device-top,.device-caption{flex:none;padding:6px 10px;font-size:10px}
+ .device-stage,.choice-route .device-stage,.finished-route .device-stage,.mask-route .device-stage,.enlarger-route .device-stage{flex:1 1 auto;min-height:0;max-height:none;height:auto;overflow:hidden}
+ .imagebox:not(.hide){min-height:0;flex:1 1 50%;display:flex;flex-direction:column}
+ .imagebox header{flex:none;padding:6px 10px}
+ .imagebox .panes{flex:1;min-height:0;overflow:hidden;align-items:stretch;padding:6px;gap:6px}
+ .imagebox .pane{display:flex;flex-direction:column;min-width:0;min-height:0}
+ .imagebox .pane h3{margin:0 2px 4px;flex:none;font-size:11px}
+ .imagebox .pane canvas{min-height:0;max-height:none;max-width:100%;height:auto;width:auto;object-fit:contain;align-self:center}
+ .imagebox .pane .printwrap{width:100%;min-height:0;flex:1;display:grid;place-items:center}
+ .imagebox .pane>canvas{flex:1 1 auto;max-height:calc(100% - 18px)}
+ .imagebox .printwrap #right{max-height:100%;max-width:100%;width:auto;height:auto}
+ .imagebox .printwrap #maskCanvas{width:100%;height:100%}
+ .choicegrid{flex:none;gap:10px}.choicecard{min-height:90px;padding:12px}.choicecard strong{font-size:19px;margin:2px 0}.choicecard p{font-size:11px;max-width:none}.choicecard .choice-label{margin:0}
+ .choice-route .imagebox{display:none!important}
+ .enlarger-route .workview-switch{order:-10;flex:none}
+ .enlarger-route .projection-box{flex:1 1 auto;display:flex;flex-direction:column;min-height:0;order:-4}
+ .projection-box header{flex:none;padding:7px 10px;gap:8px;min-height:0}
+ .projection-box header h2{font-size:14px}
+ .projection-tools button{padding:5px 7px;font-size:11px}
+ .projection-stage{flex:1 1 auto;min-height:0;overflow:hidden;display:grid;place-items:center;padding:3px;container-type:size}
+ .projection-stage canvas{width:min(100cqw,calc(100cqh * 980 / 680));height:auto;max-height:none;max-width:100%;object-fit:fill}
+ .projection-box>.small{flex:none;padding:4px 9px;font-size:10px}
+ .enlarger-route .proofbox{flex:0 0 auto;order:-1;max-height:172px;overflow:hidden}
+ .enlarger-route .workbody[data-workview="proof"] .proofbox{max-height:none}
+ .enlarger-route .device-box{order:-4}
+ .enlarger-route .workbody[data-workview="device"] .device-box{flex:1 1 auto}
+ .mask-route .imagebox{flex:1 1 72%;order:-1}
+ .mask-route .device-box{flex:0 1 28%;order:1}
+ .mask-route .panes .pane:last-child{margin:0 auto;max-width:100%;width:100%}
+ .mask-route .imagebox .printwrap{width:auto;height:auto;display:flex;align-items:center;justify-content:center;flex:1 1 auto;min-height:0}
+ .workdock{flex:none;padding:7px 0 8px;margin:0;gap:8px}
+ .workdock .statusbar{min-height:38px;padding:5px 9px;font-size:11px}
+ .workdock .statusbar .meta{display:none}
+ .workdock .footnav button{min-width:100px;padding:7px 12px;font-size:12px}
+ .workdock .footnav button.primary{min-width:130px}
+ .workdock footer{padding:0 2px;white-space:nowrap}
+}
+@media(min-width:801px) and (max-height:800px){
+ .shell>header{height:43px;min-height:43px}.shell>header .brand-sub{display:none}
+ .navrail{min-height:31px;padding:2px 0}
+ .pagehead{margin:5px 0 6px}.pagehead h1{font-size:22px}.pagehead .eyebrow{display:none}
+ .enlarger-route .controls{padding:8px 11px}.enlarger-route .controls .row{margin:2px 0 4px}
+ .enlarger-route .controls .row label{font-size:11px;margin-bottom:2px}
+ .enlarger-route .controls input[type="number"],.enlarger-route .controls select{min-height:24px;padding:3px 6px}
+ .control-section-head{margin-bottom:2px;padding-bottom:3px}.control-section-head h2{font-size:13px}
+ .enlarger-route #proofControls{padding-top:4px;margin-top:4px}.color-head{margin-top:4px}
+ .workdock{padding:4px 0}
+}
+@media(max-width:800px){
+ .workdock{position:sticky;bottom:0;z-index:20;background:#151a16eb;backdrop-filter:blur(14px);border-top:1px solid #4d5748;padding:8px 4px max(8px,env(safe-area-inset-bottom));margin:8px -4px 0;display:grid;grid-template-columns:1fr auto}
+ .workdock .statusbar{grid-column:1/-1;min-height:32px;padding:5px 8px;font-size:11px;line-height:1.25}.workdock .statusbar .meta{display:none}
+ .workdock .footnav{grid-column:1/-1;justify-content:space-between}
+ .workdock .footnav button{min-width:110px;padding:7px 9px;font-size:11px}
+ .workdock footer{grid-column:1/-1;padding:0;text-align:center;font-size:10px}
+ .enlarger-route .workspace>.workbody{display:flex;order:-3;min-width:0;gap:8px}
+ .enlarger-route .workspace .projection-box,.enlarger-route .workspace .device-box{order:-2}
+ .enlarger-route .workspace .proofbox{order:0}
+ .enlarger-route .workspace>.controls{order:-2;min-width:0}
+ .enlarger-route .workbody[data-workview="projection"] #deviceBox,.enlarger-route .workbody[data-workview="device"] #projectionBox,.enlarger-route .workbody[data-workview="proof"] #deviceBox,.enlarger-route .workbody[data-workview="proof"] #projectionBox{display:none}
+ .enlarger-route .workview-switch{order:-5}.workview-switch>span{display:none}
+ .projection-stage canvas{width:100%;height:auto;max-height:none}
+ .proof-content #stepped{max-width:35%;max-height:80px}
+ .proof-content .proofs{grid-auto-columns:minmax(72px,1fr)}
+ .proof-content .proofs canvas{max-height:66px}
+ .proofhead .proof-static{display:none}
+ .enlarger-route .controls{padding:10px 12px}
+}
+
+@media(min-width:801px){
+ .enlarger-route .imagebox:not(.hide){display:none!important}
+ .enlarger-route .workbody[data-workview="projection"] #deviceBox,.enlarger-route .workbody[data-workview="device"] #projectionBox,.enlarger-route .workbody[data-workview="proof"] #deviceBox,.enlarger-route .workbody[data-workview="proof"] #projectionBox{display:none}
+ .imagebox .pane{container-type:size;align-items:center}
+ .imagebox .pane h3{align-self:stretch}
+ .imagebox .pane>canvas{width:min(100cqw,calc((100cqh - 20px) * var(--image-ratio,1.5)));height:auto;max-height:none;flex:none;margin:auto}
+ .imagebox .pane .printwrap,.mask-route .imagebox .printwrap{display:block;flex:none;width:min(100cqw,calc((100cqh - 20px) * var(--image-ratio,1.5)));height:auto;max-width:100%;margin:auto}
+ .imagebox .printwrap #right{width:100%;height:auto;max-height:none;max-width:100%;display:block}
+ .imagebox .printwrap #maskCanvas{width:100%;height:100%}
+}
+@media(min-width:801px){
+ .enlarger-route #controls{font-size:12px;line-height:1.25}
+ .enlarger-route #controls #paperControls .row,.enlarger-route #controls #proofControls .row{margin:2px 0 3px}
+ .enlarger-route #controls .row label{line-height:1.2;font-size:11px;margin-bottom:2px}
+ .enlarger-route #controls .row select,.enlarger-route #controls .row input[type=number]{line-height:1.2;min-height:25px;height:26px;padding:3px 6px}
+ .enlarger-route #controls .paper-geometry>.row,.enlarger-route #controls .paper-geometry .control-grid>.row,.enlarger-route #controls .light-method>.row{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:6px}
+ .enlarger-route #controls .paper-geometry>.row label,.enlarger-route #controls .paper-geometry .control-grid>.row label,.enlarger-route #controls .light-method>.row label{margin:0;font-size:11px}
+ .enlarger-route #controls .paper-geometry>.row>select{min-width:0}
+ .enlarger-route #controls .geom-row .paper-curve{line-height:1.15;padding:3px 4px}
+ .enlarger-route #controls .optics-pair .range,.enlarger-route #controls #filters .range{height:15px}
+ .enlarger-route #controls .optics-pair .mini-reset{transform:translateY(15px)}
+ .enlarger-route #controls .control-section-head{line-height:1.2;padding-bottom:3px;margin-bottom:3px}
+ .enlarger-route #controls .control-section-head h2{font-size:14px}
+ .enlarger-route #controls .actions.compact button{padding:4px 5px;line-height:1.2;min-height:24px}
+ .enlarger-route #controls #proofControls{padding-top:5px;margin-top:5px}
+ .enlarger-route #controls #proofControls .actions{position:sticky;bottom:0;background:linear-gradient(180deg,#202620e8,#202620);padding:3px 0 1px;margin-top:4px;z-index:2}
+ .enlarger-route #controls #proofControls .actions button{min-height:29px;line-height:1.2;padding:6px 5px}
+ .enlarger-route #controls .strip-count label{white-space:nowrap}
+ .enlarger-route #controls #stripPlan{line-height:1.1}
+}
+@media(min-width:801px) and (max-height:800px){
+ .enlarger-route #controls .row select,.enlarger-route #controls .row input[type=number]{height:23px;min-height:23px;font-size:11px;padding:2px 4px}
+ .enlarger-route #controls .control-section-head h2{font-size:13px}
+ .enlarger-route #controls .geom-row #geometryNote{font-size:9px}
+ .enlarger-route #controls .actions.compact button{min-height:22px;padding:3px 4px}
+ .enlarger-route #controls #lightBalance{margin:1px 0 3px}
+ .enlarger-route #controls .color-head{margin-top:4px}
+}
+
+ 
+.panel-head-tools{display:flex;align-items:center;gap:6px}
+.panel-expand{font-size:10px;line-height:1.1;padding:4px 6px;border-radius:5px;white-space:nowrap}
+.enlarger-route .panel-expand,.choice-route .panel-expand,.import-route .panel-expand{display:none}
+body:not(.enlarger-route) .workbody[data-panelmode="image"] #deviceBox{display:none}
+body:not(.enlarger-route) .workbody[data-panelmode="device"] #imagebox{display:none!important}
+body:not(.enlarger-route) .workbody[data-panelmode="image"] #imagebox,body:not(.enlarger-route) .workbody[data-panelmode="device"] #deviceBox{flex:1 1 auto}
+@media(min-width:801px){
+ body:not(.enlarger-route) .controls{padding:14px;line-height:1.35}
+ body:not(.enlarger-route) .controls .row{margin:9px 0}
+ body:not(.enlarger-route) .controls .row label{margin-bottom:4px}
+ body:not(.enlarger-route) .controls .row select,body:not(.enlarger-route) .controls .row input[type=number]{padding:7px 9px}
+ body:not(.enlarger-route) .controls h2{font-size:17px;margin-bottom:6px}
+ body:not(.enlarger-route) .controls .intro{font-size:12px;margin-bottom:10px}
+ body:not(.enlarger-route) .controls .eyebrow{margin-bottom:5px}
+ body:not(.enlarger-route) .controls .control-kv{padding:6px 0;font-size:12px}
+ body:not(.enlarger-route) .controls .actions{margin-top:8px}
+ body:not(.enlarger-route) .controls .actions button{padding:7px 9px}
+ body:not(.enlarger-route) .controls .divider{margin:10px 0}
+ body:not(.enlarger-route) .controls .small{font-size:11px}
+}
+@media(max-width:800px){
+ .shell{padding-bottom:110px}
+ .workdock{position:fixed;left:0;right:0;bottom:0;margin:0;padding-left:12px;padding-right:12px}
+}
+/* Workbench physical timer: separate modal, no layout movement. */
+#benchTimer{width:min(360px,92vw);padding:22px;text-align:center;border:1px solid #857253;background:#1b1b18}
+#benchTimer::backdrop{background:#080806b8;backdrop-filter:blur(3px)}
+#benchTimer h2{font-size:19px;margin:5px 0 12px}
+#benchTimer button{float:none}
+.timer-dial{width:118px;height:118px;margin:14px auto;display:grid;place-items:center;border:8px solid #555044;outline:1px solid #80765d;border-radius:50%;color:#ffdb94;background:#171a16;box-shadow:inset 0 0 16px #000a;font:24px ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.timer-dial[data-tone="red"]{color:#ff8e81;border-color:#863d38}.timer-dial[data-tone="green"]{color:#a6df99;border-color:#426945}.timer-dial[data-tone="blue"]{color:#98bcff;border-color:#3a5179}.timer-dial[data-tone="bath"]{color:#b3d1c0;border-color:#4b6356}
+#timerLabel{font-size:13px;color:#e9d6b4;min-height:23px}
+#timerProgress{appearance:none;width:100%;height:7px;accent-color:var(--amber);border:0;border-radius:6px;overflow:hidden;background:#393b31}#timerProgress::-webkit-progress-bar{background:#393b31}#timerProgress::-webkit-progress-value{background:var(--amber)}#timerProgress::-moz-progress-bar{background:var(--amber)}
+#paperLedgerDialog{width:min(740px,94vw);padding:18px 22px;max-height:88vh}#paperLedgerDialog h2{margin:0 0 10px;font-size:21px} .paper-meter{font-size:11px!important;padding:6px 9px!important;white-space:nowrap;color:#e6c597;border-color:#82704c;line-height:1.15} .ledger-controls{display:grid;grid-template-columns:1.3fr 1fr;gap:8px;align-items:center}.ledger-controls label{font-size:12px;color:var(--muted)}.ledger-controls select,.ledger-controls input{width:100%;min-width:0}.ledger-summary{font-size:13px;color:#f4d4a5;line-height:1.6}.cut-sheets{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:10px 0}.cut-sheet{background:#121713;border:1px solid #424c3f;border-radius:5px;padding:8px;text-align:center}.cut-sheet svg{display:block;height:150px;width:100%}.cut-sheet small{display:block;margin-top:6px;color:#b1c2ad}.ledger-history{font-size:11px;max-height:120px;overflow:auto;color:var(--muted);line-height:1.6}.ledger-history div{display:flex;justify-content:space-between;border-bottom:1px solid #343b32;padding:3px} @media(max-width:480px){.cut-sheets{grid-template-columns:repeat(2,minmax(0,1fr))}.cut-sheet svg{height:120px}.ledger-controls{grid-template-columns:1fr 1fr}}
+.lens-row{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:3px 7px;margin:4px 0}
+.lens-row label{font-size:11px;color:var(--muted)}.lens-row select{font-size:11px;padding:4px 6px;min-width:0;width:100%}.lens-row .small{grid-column:1/-1;margin:0;font-size:10px;line-height:1.2}
+/* v0.9 — pinned physical grain focuser and spacious inspection contact sheet. */
+#loupePin[hidden]{display:none!important}
+#loupePin[aria-pressed="true"]{color:#d9efd2;border-color:#8fb18c;background:#344c35}
+#projection[data-loupe="pinned"]{cursor:default}
+.workbody[data-workview="proof"] #proofbox{display:flex;flex-direction:column;overflow:hidden}
+.workbody[data-workview="proof"] .proofhead{flex:none}
+.workbody[data-workview="proof"] .proof-content{display:flex;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;padding:0 3px 6px;align-items:stretch}
+.workbody[data-workview="proof"] .proof-content #stepped{display:none!important}
+.workbody[data-workview="proof"] .proof-content .proofs{flex:none;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;grid-auto-columns:auto;align-content:start;align-items:start;overflow:visible;gap:12px;padding:0 2px 5px;margin:0}
+.workbody[data-workview="proof"] .proof-content .proofs button{padding:7px;gap:5px;border-radius:6px}
+.workbody[data-workview="proof"] .proof-content .proofs canvas{display:block;width:100%;height:auto;max-height:280px;object-fit:contain}
+.workbody[data-workview="proof"] .proof-content .proofs button span{font-size:12px;line-height:1.35;padding:4px 7px}
+@media(max-width:800px){.workbody[data-workview="proof"] .proof-content{max-height:62dvh}.workbody[data-workview="proof"] .proof-content .proofs{gap:8px}.workbody[data-workview="proof"] .proof-content .proofs button{padding:4px}.workbody[data-workview="proof"] .proof-content .proofs canvas{max-height:200px}.workbody[data-workview="proof"] .proof-content #stepped{max-height:82px}}
+@media(max-width:380px){.workbody[data-workview="proof"] .proof-content .proofs{grid-template-columns:1fr}}
+/* Taller desktop windows use the available height instead of cramming the right controls. */
+@media(min-width:801px) and (min-height:850px){
+ .enlarger-route #controls{--air:clamp(.5px,calc((100vh - 875px) * .015),5px);padding:calc(12px + var(--air)*2) 16px}
+ .enlarger-route #controls #paperControls .row,.enlarger-route #controls #proofControls .row{margin:calc(2px + var(--air)) 0 calc(3px + var(--air))}
+ .enlarger-route #controls .row select,.enlarger-route #controls .row input[type="number"]{height:calc(26px + var(--air)*2);min-height:calc(26px + var(--air)*2)}
+ .enlarger-route #controls .control-section-head{padding-bottom:calc(3px + var(--air));margin-bottom:calc(3px + var(--air))}
+ .enlarger-route #controls .control-section-head h2{font-size:15px}
+ .enlarger-route #controls .actions.compact{margin:calc(4px + var(--air)) 0}
+ .enlarger-route #controls .actions.compact button{min-height:calc(24px + var(--air)*2)}
+ .enlarger-route #controls .lens-row{margin:calc(4px + var(--air)) 0;gap:calc(3px + var(--air)) 7px}
+ .enlarger-route #controls .lens-row select{min-height:calc(26px + var(--air)*2)}
+ .enlarger-route #controls .optics-pair .range,.enlarger-route #controls #filters .range{height:calc(15px + var(--air)*2)}
+ .enlarger-route #controls .color-head{margin-top:calc(8px + var(--air)*2)}
+ .enlarger-route #controls #proofControls{margin-top:calc(5px + var(--air)*2);padding-top:calc(5px + var(--air)*2)}
+ .enlarger-route #controls #proofControls .actions{margin-top:calc(4px + var(--air))}
+ .enlarger-route #controls #proofControls .actions button{min-height:calc(29px + var(--air)*2)}
+}
+
+/* v0.10 — darkroom proof archive and tighter iteration */
+.proof-history{display:none;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:5px 9px;padding:8px 0 10px;border-bottom:1px solid var(--line);margin-bottom:9px}
+.workbody[data-workview="proof"] .proof-history:not(.hide){display:grid;flex:none}
+.proof-history-select{display:grid;min-width:0;gap:2px}
+.proof-history-select label{font-size:11px;letter-spacing:.07em;color:var(--muted)}
+.proof-history-select select{padding:5px 9px;min-width:0;width:100%;font-size:12px}
+#refineProof{padding:6px 10px;font-size:12px;white-space:nowrap}
+#proofHistoryInfo{grid-column:1/-1;margin:0;font-size:11px;color:var(--muted)}
+.proof-content .proofs button .proof-recipe{display:none}
+.workbody[data-workview="proof"] .proof-content .proofs button .proof-recipe{display:block;color:var(--muted);font:11px/1.4 ui-monospace,monospace;padding:0 7px 4px}
+.workbody[data-workview="proof"] .proof-content .proofs button.picked .proof-recipe{color:var(--amber)}
+@media(max-width:480px){.proof-history{grid-template-columns:minmax(0,1fr)}#refineProof{justify-self:start}#proofHistoryInfo{grid-column:1}}
+
+/* v0.11: physical stepped paper, not repeated crops; optional darkroom atmosphere */
+#darkroomLamp{font-size:11px;white-space:nowrap;padding:5px 10px;border-radius:20px;background:#292321;border-color:#53413b}
+#darkroomLamp[aria-pressed="true"]{color:#f9b8a6;border-color:#975145;background:#532923;box-shadow:0 0 16px #c64a392c}
+#darkroomLamp[aria-pressed="true"]::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:#f5826a;box-shadow:0 0 9px #fa4b2d}
+.enlarger-route .workbody[data-lamp="red"][data-workview="projection"] .projection-box header{background:linear-gradient(110deg,#3a1a19,#1b1718 75%);border-bottom-color:#63322a}
+.enlarger-route .workbody[data-lamp="red"][data-workview="projection"] .projection-stage{background:radial-gradient(ellipse at 50% 5%,#4a1b1a,#1d1011 65%,#100b0b)}
+.enlarger-route .workbody[data-lamp="red"][data-workview="device"] #deviceHost{position:relative}
+.enlarger-route .workbody[data-lamp="red"][data-workview="device"] #deviceHost::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 14% 8%,#ed382d44,transparent 60%),linear-gradient(145deg,#8b231c22,transparent 70%);mix-blend-mode:screen}
+.proof-content #proofs[data-kind="strip"]{display:grid!important;grid-auto-flow:initial;gap:0;align-content:start;align-items:start;justify-content:center;overflow:visible;padding:0;margin:5px auto;flex:none;width:min(100%,var(--strip-width,100%));border-radius:2px}
+.proof-content #proofs[data-kind="strip"] button{display:grid;border:0;border-radius:0;background:transparent;gap:0;padding:0;min-width:0;overflow:visible;align-items:start;justify-content:stretch;box-shadow:none;outline:none}
+.proof-content #proofs[data-kind="strip"] button canvas{display:block;width:100%;height:auto;max-height:none!important;object-fit:fill;border:0;border-radius:0;margin:0;background:#171814;outline:none}
+.proof-content #proofs[data-kind="strip"] button span:not(.proof-recipe){font-size:clamp(9px,1vw,13px);line-height:1.2;text-align:center;padding:7px 1px 3px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.proof-content #proofs[data-kind="strip"] button .proof-recipe{display:none!important}
+.proof-content #proofs[data-kind="strip"] button:focus-visible canvas{outline:2px solid #f4dfb9;outline-offset:-2px}
+.proof-content #proofs[data-kind="strip"] button.picked canvas{outline:2px solid var(--amber);outline-offset:-2px;position:relative;z-index:1}
+.proof-content #proofs[data-kind="strip"] button.picked span{color:var(--amber);font-weight:650}
+.proof-content #proofs[data-kind="strip"] button:hover:not(:disabled) canvas{outline:1px solid #f4dfb9;outline-offset:-1px}
+.proof-content #proofs[data-kind="strip"][data-axis="x"]{grid-template-columns:var(--strip-columns);grid-auto-flow:column}
+.proof-content #proofs[data-kind="strip"][data-axis="y"]{grid-template-columns:minmax(0,1fr);grid-auto-flow:row}
+.proof-content #proofs[data-kind="strip"][data-axis="y"] button{grid-template-columns:minmax(0,1fr) 55px;align-items:center}
+.proof-content #proofs[data-kind="strip"][data-axis="y"] button span:not(.proof-recipe){padding:0 2px}
+.workbody:not([data-workview="proof"]) .proof-content #proofs[data-kind="strip"]{max-width:min(100%,var(--compact-width,440px))}
+.workbody:not([data-workview="proof"]) .proof-content #proofs[data-kind="strip"][data-axis="y"]{max-width:min(100%,var(--compact-width,125px))}
+.workbody[data-workview="proof"] .proof-content #proofs[data-kind="strip"]{padding:0;flex:none;align-items:start}
+.workbody[data-workview="proof"] .proof-content #proofs[data-kind="strip"][data-axis="y"]{max-width: min(100%, 510px)}
+@media(max-width:800px){#darkroomLamp{padding:5px 7px}.workview-switch{flex-wrap:wrap}.proof-content #proofs[data-kind="strip"] button span:not(.proof-recipe){font-size:10px}}
+
+/* v0.12: paper presentation and final gallery */
+.print-route #right,.comparison-route #right[data-surface="paper"]{border-radius:1px!important;border:1px solid #b9ac98;box-shadow:0 2px 0 #c2b5a2,0 4px 0 #71675a,0 13px 30px #0008}
+.print-route #rightPane .printwrap,.comparison-route #rightPane .printwrap{overflow:visible}
+.comparison-route .workspace{grid-template-columns:minmax(0,1fr)!important}
+.comparison-route .workspace>.controls,.comparison-route #deviceBox,.comparison-route #expandImage{display:none!important}
+.comparison-route #imagebox{width:100%;flex:1 1 auto;min-width:0}
+.comparison-route #imagebox header{padding:10px 14px;gap:9px;min-height:0;flex-wrap:wrap}
+.comparison-route #imagebox .panes{gap:clamp(10px,2vw,28px);padding:clamp(10px,2vw,24px);align-items:stretch}
+.comparison-route #imagebox .pane{background:#141817;padding:10px;min-width:0;flex:1 1 50%;border:1px solid #343b35;border-radius:6px}
+.comparison-route #imagebox .pane h3{font-size:13px;text-align:center;margin:0 0 9px;color:#f1e6d3}
+.compare-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.compare-tools label{font-size:12px;color:var(--muted)}
+.compare-tools select,.compare-tools button{padding:6px 10px;font-size:12px}
+.comparison-route #imagebox .pane>canvas,.comparison-route #imagebox .pane .printwrap{width:min(calc(100cqw - 6px),calc((100cqh - 30px) * var(--image-ratio,1.5)));margin:auto;max-width:100%;border-radius:1px}
+.comparison-route #previewHint{white-space:normal;text-align:right}
+@media(max-width:800px){.comparison-route .workspace #imagebox{order:0}.comparison-route #imagebox .panes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:6px}.comparison-route #imagebox .pane{width:auto;padding:5px}.comparison-route #imagebox .pane h3{font-size:11px;margin-bottom:4px}.comparison-route #imagebox .pane>canvas,.comparison-route #imagebox .pane .printwrap{width:100%;height:auto;max-height:none}.comparison-route .compare-tools{width:100%}.comparison-route #imagebox .panel-head-tools{flex-wrap:wrap;min-width:0}.comparison-route #previewHint{text-align:left}}
+
+/* v0.13: optical paper surface choices */
+.paper-finish-row{display:grid!important;grid-template-columns:auto minmax(0,1fr) 65px;align-items:center;gap:8px!important}
+.paper-finish-row select{min-width:0;width:100%}
+#paperFinish{grid-column:2!important;grid-row:1!important} .paper-finish-row label{grid-column:1!important;grid-row:1!important}
+#paperFinishSample{grid-column:3!important;grid-row:1!important;width:65px;height:24px;border-radius:2px;border:1px solid #a69a88;box-shadow:0 2px 0 #5f574b;display:block}
+@media(max-width:480px){.paper-finish-row{grid-template-columns:auto minmax(0,1fr) 56px}#paperFinishSample{width:56px}}
+
+.surface-toggle{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:12px;padding:4px 0;cursor:pointer;white-space:nowrap}
+.surface-toggle input{accent-color:var(--amber);width:15px;height:15px;flex:none}
+.compare-tools .surface-toggle{font-size:11px}
+
+.icc-use{display:flex;align-items:center;gap:6px;white-space:nowrap}.icc-use input{accent-color:var(--amber)}
+#scannerICCStatus{margin-top:3px;overflow-wrap:anywhere}
+#scannerICCOptions .row select{min-width:0}
+
+.icc-actions,.local-icc-library{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.icc-actions button,.local-icc-library button{padding:5px 10px;font-size:12px}
+.local-icc-library{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+#scannerICCMode{min-width:0;width:100%}.scan-gamma-slider{display:flex;align-items:center;gap:6px}.scan-gamma-slider input{flex:1;min-width:0}.scan-gamma-slider button{font-size:11px;padding:3px 7px;white-space:nowrap}
+@media(min-width:801px){.scanner-route #controls{padding:12px 14px}.scanner-route #controls [data-control-page="scanner"] .intro{margin:2px 0 6px}.scanner-route #controls [data-control-page="scanner"] .row{margin:5px 0;gap:4px}.scanner-route #controls [data-control-page="scanner"] .row:has(>select):not(.hide){display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:4px 6px}.scanner-route #controls [data-control-page="scanner"] .row:has(>select) label{grid-column:1;font-size:12px;line-height:1.2}.scanner-route #controls [data-control-page="scanner"] .row select{grid-column:2;height:28px;min-height:28px;padding:4px 7px;font-size:12px;min-width:0}.scanner-route #controls [data-control-page="scanner"] .row p,.scanner-route .icc-actions{grid-column:1/-1;margin:2px 0;font-size:10px;line-height:1.25}.scanner-route #controls .small{font-size:10px;line-height:1.3}.scanner-route #controls .actions{margin-top:6px}.scanner-route #controls .actions button{padding:7px 10px}.scanner-route #controls .divider{margin:8px 0}.scanner-route #scanStatus{margin:4px 0}.scanner-route #controls #exportArea .small{margin:4px 0}}
+.head-reference-row{display:flex;align-items:center;gap:8px;margin:5px 0!important}.head-reference-row label{flex:none}.head-reference-row select{min-width:0;flex:1}.color-proof-settings{display:grid;grid-template-columns:1fr 1fr;gap:8px}.color-proof-settings .row{margin:3px 0!important}.color-proof-settings select{width:100%;min-width:0}.proof-content #proofs[data-kind="ring"][data-color-grid]:not([data-color-grid=""]){display:grid!important;grid-template-columns:repeat(var(--color-cols,3),minmax(0,1fr));gap:8px;grid-auto-flow:row;align-items:start}.proof-content #proofs[data-kind="ring"][data-color-grid]:not([data-color-grid=""]) button{padding:4px;gap:3px}.proof-content #proofs[data-kind="ring"][data-color-grid]:not([data-color-grid=""]) .proof-recipe{display:none}.proof-content #proofs[data-kind="ring"][data-color-grid]:not([data-color-grid=""]) button span{font-size:clamp(9px,1vw,13px);padding:2px;text-align:center}.proof-content #proofs[data-kind="ring"][data-color-grid]:not([data-color-grid=""]) canvas{max-height:240px}@media(max-width:800px){.proof-content #proofs[data-color-grid="5"] button span{font-size:9px;padding:1px}.proof-content #proofs[data-color-grid="5"]{gap:3px!important}}
+.enlarger-route .color-head .head-reference-row{margin:0!important;gap:5px;min-width:0;max-width:62%}.enlarger-route .color-head .head-reference-row select{height:24px!important;min-height:24px!important;font-size:10px;padding:3px}.enlarger-route .color-head .head-reference-row label{font-size:10px;white-space:nowrap}@media(min-width:801px){.enlarger-route #controls .color-proof-settings .row{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:3px}.enlarger-route #controls .color-proof-settings label{font-size:10px;margin:0}.enlarger-route #controls .color-proof-settings select{font-size:10px;padding:2px 4px}}@media(min-width:801px) and (max-height:940px){.enlarger-route #controls{--air:0px;padding:10px 14px}.enlarger-route #controls #paperControls .row,.enlarger-route #controls #proofControls .row{margin:2px 0}.enlarger-route #controls .control-section-head{margin-bottom:2px;padding-bottom:2px}.enlarger-route #controls .lens-row{margin:3px 0}.enlarger-route #controls .color-head{margin-top:4px}.enlarger-route #controls #proofControls{margin-top:3px;padding-top:3px}.enlarger-route #controls #lightBalance{margin:2px 0 3px}.enlarger-route #controls .actions.compact{margin:3px 0}.enlarger-route #controls #lightRatio{font-size:10px}}
+@media(min-width:801px){.workbody[data-workview="proof"] .proof-content #proofs[data-color-grid="3"] button canvas{max-height:clamp(72px,calc((100vh - 540px)/3),230px);object-fit:contain}.workbody[data-workview="proof"] .proof-content #proofs[data-color-grid="3"] button{background:#191d19}}
+</style>
+</head>
+<body data-route="import">
+<div class="shell"><header><div class="brand"><div class="brand-icon" aria-hidden="true">◉</div><div><div class="wordmark">Film<em>Lab</em></div><div class="brand-sub">数字暗房 · DARKROOM STUDIO</div></div></div><div class="header-right"><span class="project" id="fileinfo">尚未导入照片</span><span class="localbadge">本机运算</span><button id="newProject" class="ghost" disabled>新建项目</button></div></header>
+<nav id="navrail" class="navrail" aria-label="暗房工序"></nav><div class="pagehead"><div><p class="eyebrow" id="pageEyebrow">01 / INTAKE</p><h1 id="pageTitle">选择照片</h1><p id="pageDescription">导入 RAW 或图像，装入一卷胶片，经过真实暗房的工序得到成片。</p></div><div class="session-chip" id="sessionChip">未装卷</div></div>
+<div id="pageLayout" class="workspace"><main class="workbody" id="workbody" data-workview="projection" data-panelmode="split"><div id="workviewSwitch" class="workview-switch hide" role="group" aria-label="放大机工作台视图"><div class="view-options"><button id="viewProjection" aria-pressed="true">投影台</button><button id="viewDevice" aria-pressed="false">三维放大机</button><button id="viewProof" aria-pressed="false">试样检查</button></div><button type="button" id="darkroomLamp" class="lamp-switch" aria-pressed="true" title="只模拟红色环境光，不改变负片投影和印相。真实彩色相纸通常需全黑操作。">红光 · 开</button></div>
+<section class="device-box box" id="deviceBox" aria-label="交互三维器材"><div class="device-top"><span id="deviceTitle">FILM DESK</span><div class="panel-head-tools"><span id="deviceHint">拖动视角 · 操作器材</span><button id="expandDevice" class="panel-expand" aria-pressed="false">放大器材</button></div></div><div id="deviceHost" class="device-stage"></div><div id="deviceCaption" class="device-caption">从收片台开始你的暗房工作。</div></section>
+<section class="box imagebox" id="imagebox"><header><h2 id="previewTitle">接触印相</h2><div class="panel-head-tools"><span id="previewHint">照片只在本机使用</span><div id="compareTools" class="compare-tools hide"><label for="compareOutput">成品</label><select id="compareOutput" aria-label="选取成品"></select><label class="surface-toggle hide" id="compareSurfaceRow"><input id="compareSurfaceExport" type="checkbox" checked> 保留纸面</label><button id="compareSave" class="primary" type="button">导出成片</button></div><button id="expandImage" class="panel-expand" aria-pressed="false">放大画面</button></div></header><div id="previewEmpty" class="preview-empty">导入照片后在这里查看原片</div><div class="panes hide" id="panes"><div class="pane" id="leftPane"><h3 id="leftlabel">原始光影</h3><canvas id="left" width="1000" height="660"></canvas></div><div class="pane" id="rightPane"><h3 id="rightlabel">待冲洗底片</h3><div class="printwrap"><canvas id="right" width="1000" height="660"></canvas><canvas id="maskCanvas" class="hide"></canvas></div></div></div></section>
+<section class="choicegrid hide" id="choiceGrid" aria-label="选择工作方式"><button id="chooseScan" class="choicecard"><span class="choice-label">01 / DIGITAL SCAN</span><strong>扫描底片</strong><p>在独立扫描工作台设置仪器、曝光和反差，扫描得到数码正片。</p><span class="arrow">↗</span></button><button id="choosePaper" class="choicecard"><span class="choice-label">02 / OPTICAL PRINT</span><strong>光学暗房</strong><p>装入放大机，设置滤片与光圈，曝光试条、遮挡或加光，再显影相纸。</p><span class="arrow">↗</span></button></section>
+<section class="box projection-box hide" id="projectionBox"><header><div><h2>放大机投影台</h2><span id="projectionInfo">负片投影 · 非显影正片</span></div><div class="projection-tools"><button id="dragImage" aria-pressed="false">移动投影</button><button id="dragStrip" aria-pressed="true">放置试条</button><button id="loupe" aria-pressed="false">对焦放大镜</button><button id="loupePin" aria-pressed="false" hidden>固定位置</button></div></header><div class="projection-stage"><canvas id="projection" width="980" height="680" aria-label="放大机负片投影和试条；拖动以摆放"></canvas></div><p id="projectionHelp" class="small">拖动黄色试条到需要测试的位置；选择对焦放大镜检查细节。此处仅显示负片。</p></section><section class="box proofbox hide" id="proofbox"><div class="proofhead"><h2>曝光试条 / 试印</h2><p class="small" id="proofnote">先定位试条，再曝光打样。</p><button id="paperMeter" class="paper-meter" type="button">裁纸台 · ¥0.00</button></div><div id="proofHistoryBar" class="proof-history hide"><div class="proof-history-select"><label for="proofHistory">试印档案</label><select id="proofHistory" aria-label="查看最近八组试印"></select></div><button id="refineProof" type="button" title="恢复选中试样的设置，缩小时间步长，仅准备下一次打样">缩小步长再试</button><p id="proofHistoryInfo" class="small"></p></div><div class="proof-content"><canvas id="stepped" class="proofstrip hide"></canvas><div id="proofs" class="proofs"></div></div></section>
+</main>
+<aside class="box controls" id="controls">
+<section data-control-page="import"><p class="eyebrow">本地导入</p><h2>收片台</h2><p class="intro">选择 RAW 或图像。原件不会被修改。</p><button id="load" class="filedrop"><strong>＋ 导入照片</strong><small>点击选择文件，或拖动照片到此处<br>RAW · DNG · JPEG · PNG · WebP</small></button><input class="hide" id="file" type="file" accept=".raw,.dng,.cr2,.cr3,.nef,.nrw,.arw,.sr2,.raf,.rw2,.orf,.pef,.3fr,.fff,.iiq,.rwl,.srw,.x3f,.erf,image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif"><div class="actions"><button id="demo">使用内置测试靶</button></div><div class="selected-source hide" id="sourceSummary"><strong>已装入照片</strong><div class="session-img" id="sourceDetails"></div></div><div class="intro-note">测试靶仅在这里提供。后续暗房工序不会替换照片。</div><div class="local-icc-library"><button id="importIccAtIntake" type="button" class="ghost">添加扫描仪 ICC</button><span id="iccLibraryCount" class="small">本机配置库</span></div></section>
+<section data-control-page="film" class="hide"><p class="eyebrow">01 · FILM STOCK</p><h2>装卷与冲洗</h2><p class="intro" id="filmPhase" aria-live="polite">① 装卷 · 待曝光</p><div class="row"><label for="film">胶卷</label><select id="film"></select><span id="filmIso" class="small"></span><div class="hide"><a id="datasheet" target="_blank" rel="noreferrer"></a><br><span id="refnote"></span></div></div><div class="row" id="filmFormatRow"><label for="filmFormat">底片画幅</label><select id="filmFormat"><option value="35">135 · 36 × 24 mm</option><option value="645">120 · 56 × 41.5 mm</option><option value="66">120 · 56 × 56 mm</option><option value="67">120 · 69 × 56 mm</option><option value="69">120 · 84 × 56 mm</option><option value="45">4 × 5 英寸</option></select><p class="small" id="filmFrameNote">按胶片画幅裁取原片中心，不拉伸。</p></div><div class="row"><label for="ev">胶片曝光<span class="value" id="evval"></span></label><input class="range" id="ev" type="range" min="-4" max="4" value="0" step=".1"></div><div class="row"><label for="grain">颗粒<span class="value" id="grainval"></span></label><input class="range" id="grain" type="range" min="0" max=".075" value=".008" step=".001"></div><div class="row"><label for="halation"><input type="checkbox" id="halation" checked> 高光漫射与光晕</label></div><div class="row" id="couplersRow"><label><input type="checkbox" id="couplers" checked> 彩色显影层间作用</label></div><div class="actions"><button id="developFilm" class="primary">按下快门 · 曝光胶片</button></div><div class="actions"><button id="negativeSave" class="hide">保存底片</button><button id="newFilm" class="ghost hide">重新装卷</button></div></section>
+<section data-control-page="scanner" id="scanControls" class="hide"><p class="eyebrow">02 · SCAN</p><h2>扫描仪</h2><p class="intro">选择机型、扫描参数，再按扫描键。</p><div class="row"><label for="scanner">扫描机型</label><select id="scanner"></select><p class="hide" id="scannote"></p></div><div id="comparewrap" class="hide row"><label for="scannerB">左侧扫描模型</label><select id="scannerB"></select></div><div class="row"><label for="format">底片规格</label><select id="format"></select></div><p class="hide" id="cap"></p><div class="row"><label for="scanTone">扫描色阶</label><select id="scanTone"><option value="auto" selected>自动黑白场 · 自然反差</option><option value="standard">固定色阶 · 保留现场明暗</option><option value="flat">平直扫描 · 保留宽容度</option></select><p class="small">自动黑白场按底片实际密度范围定标；固定与平直可保留现场明暗。曝光和反差可继续手调。</p></div><div class="row"><label for="scannerICCMode">输入 ICC</label><select id="scannerICCMode"><option value="model">模拟扫描配置</option></select><div class="icc-actions"><button id="importScannerICC" type="button">添加 ICC</button><button id="removeScannerICC" type="button" class="ghost hide">移除此配置</button></div><input id="scannerICCFile" class="hide" type="file" multiple accept=".icc,.icm"><p class="small" id="scannerICCStatus">ICC 仅保存在本机浏览器。</p></div><div id="scannerICCOptions" class="hide"><div class="row"><label for="scannerICCGamma">ICC 输入编码</label><select id="scannerICCGamma" aria-label="模拟设备信号编码"><option value="2.2">Gamma 2.2</option><option value="1">线性</option></select><p class="small">用所选配置处理近似设备信号；负片先校正透射颜色再反相。</p></div></div><div class="row" id="frontierColorRow"><label for="scanColor">色彩分离</label><select id="scanColor"><option value="corrected" selected>校正染料串色</option><option value="raw">原始光谱响应</option></select></div><div class="row"><label for="scanEV">扫描曝光 <span class="value" id="scanEVval"></span></label><input class="range" id="scanEV" type="range" min="-2" max="2" value="0" step=".1"></div><div class="row"><label for="contrast">反差 <span class="value" id="contrastval"></span></label><input class="range" id="contrast" type="range" min=".5" max="2.5" value="1" step=".05"></div><div class="row"><label for="scanGamma">输出 Gamma <span class="value" id="scanGammaVal">1.00（线性）</span></label><div class="scan-gamma-slider"><input class="range" id="scanGamma" type="range" min=".5" max="3" step=".05" value="1" aria-label="扫描输出 Gamma"><button id="scanGammaReset" class="ghost" type="button">归一</button></div></div><div class="row" id="scanSaturationRow"><label for="scanSaturation">色彩浓度 <span class="value" id="scanSaturationVal">1.00×</span></label><input class="range" id="scanSaturation" type="range" min=".5" max="1.8" value="1" step=".05"></div><div class="hide"><input id="negative" type="checkbox"></div><div class="actions"><button class="primary" id="scanNow">扫描底片</button></div><p class="small" id="scanStatus">底片已备好</p></section>
+<section data-control-page="enlarger" id="paperControls" class="hide"><div class="control-section-head"><h2>相纸与构图</h2><span>光学放大机</span></div><div class="paper-geometry"><div class="row"><label for="paperStock">相纸</label><select id="paperStock"></select><div class="small" id="paperName"></div></div><div class="row" id="paperEngineRow"><label for="paperEngine">印相模型</label><select id="paperEngine"><option value="spectral" selected>光谱印相</option><option value="legacy">三通道印相</option></select></div><div class="row paper-finish-row"><label for="paperFinish">纸面</label><select id="paperFinish"><option value="gloss">光面 · Glossy</option><option value="satin">半光面 · Satin</option><option value="lustre" selected>绒面 · Lustre</option><option value="pearl">珍珠面 · Pearl</option><option value="matte">哑光面 · Matte</option><option value="silk">丝绸纹 · Silk</option></select><canvas id="paperFinishSample" width="144" height="48" aria-label="相纸表面样片"></canvas></div><div class="control-grid"><div class="row"><label for="paperSize">相纸尺寸</label><select id="paperSize"></select></div><div class="row"><label for="paperOrientation">方向</label><select id="paperOrientation"><option value="auto">跟随底片</option><option value="landscape">横向</option><option value="portrait">纵向</option></select></div></div><div class="geom-row"><p class="small" id="geometryNote"></p><details class="paper-curve"><summary>相纸感光曲线</summary><canvas id="paperCurve" width="300" height="160" aria-label="所选相纸的感光曲线"></canvas><div class="small" id="paperCurveNote"></div></details></div><div class="actions compact"><button id="fitPaper">完整投影</button><button id="fillPaper">铺满相纸</button><button id="centerPaper">居中</button></div></div><div class="lens-row"><label for="lens">放大镜头</label><select id="lens"></select><span id="lensDistance" class="small"></span></div><div class="optics-pair"><div class="row"><label for="enlargerHeight">放大倍率 <span class="value" id="magnificationVal">8×</span></label><input class="range" id="enlargerHeight" type="range" min="0.5" max="30" step=".1" value="8"></div><div class="row"><label for="focus">手动对焦 <span class="value" id="focusVal">0.00</span></label><input id="focus" class="range" type="range" min="-1" max="1" step=".01" value="0"><button id="focusZero" class="mini-reset" type="button" title="回到焦平面">归零</button></div></div><div class="control-section-head color-head"><h2>三色滤光与曝光</h2><div class="head-reference-row row" id="headReferenceRow"><label for="headRef">放大机灯头</label><select id="headRef" aria-label="放大机灯头"><option value="beseler45s" selected>Beseler Dichro 45S</option><option value="durst605">Durst CLS 605</option><option value="jobo7700">JOBO C 7700</option><option value="generic">通用二向色灯头</option></select></div></div><div class="light-method"><div class="row" id="methodRow"><label for="method">曝光方式</label><select id="method"><option value="cmy">白光减色 C/M/Y 滤片</option><option value="rgb">RGB 三次独立曝光</option></select></div><div id="gradeRow" class="hide row"><label for="grade">反差滤片</label><select id="grade"><option>00</option><option>0</option><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select></div><div class="row"><label for="aperture">放大镜头光圈</label><select id="aperture"><option>4</option><option>5.6</option><option selected>8</option><option>11</option><option>16</option></select></div></div><div id="cmy"><div id="filters"><div class="row"><label for="c">C 青 <span class="value" id="cval"></span></label><input class="range" id="c" type="range" min="0" max="200" value="0"></div><div class="row"><label for="m">M 品红 <span class="value" id="mval"></span></label><input class="range" id="m" type="range" min="0" max="200" value="0"></div><div class="row"><label for="y">Y 黄 <span class="value" id="yval"></span></label><input class="range" id="y" type="range" min="0" max="200" value="0"></div></div><div class="row"><label for="time">基础曝光 (s)</label><input id="time" type="number" min=".1" max="180" step=".1" value="10"></div></div><div id="rgb" class="hide"><div class="row"><label for="r">R 红 (s)</label><input id="r" type="number" min=".1" max="180" step=".1" value="2.4"></div><div class="row"><label for="g">G 绿 (s)</label><input id="g" type="number" min=".1" max="180" step=".1" value="3.3"></div><div class="row"><label for="b">B 蓝 (s)</label><input id="b" type="number" min=".1" max="180" step=".1" value="4.9"></div></div></section><section data-control-page="enlarger" id="proofControls" class="hide"><div class="control-section-head"><h2>试条曝光</h2><span>点选试样采用参数</span></div><div class="proof-entry"><div class="row"><label for="proofArea">打样范围</label><select id="proofArea"><option value="local">局部试条</option><option value="full">整张相纸</option></select></div><div id="proofDimensions" class="control-grid"><div class="row"><label for="stripWidth">试条宽 (mm)</label><input id="stripWidth" type="number" min="10" max="508" step="5" value="150"></div><div class="row"><label for="stripHeight">试条高 (mm)</label><input id="stripHeight" type="number" min="10" max="610" step="5" value="45"></div></div></div><p class="small" id="stripPosition"></p><div class="control-kv proof-base"><span>当前曝光</span><b id="proofBase">10 s</b></div><div class="proof-entry"><div class="row"><label for="stripMode">步进方式</label><select id="stripMode"><option value="seconds">等秒数</option><option value="ev">等 EV</option></select></div><div class="control-grid"><div class="row"><label for="stripStart">起始时长 (s)</label><input type="number" id="stripStart" min=".1" max="180" step=".1" value="5"></div><div class="row"><label for="stripStep" id="stripStepLabel">步进 (s)</label><input type="number" id="stripStep" min=".1" max="180" step=".1" value="2.5"></div></div></div><div class="row strip-count"><label for="stripCount">曝光格数 <span class="value" id="stripCountVal">5 张</span></label><input id="stripCount" class="range" type="range" min="3" max="9" step="1" value="5"></div><p class="small" id="stripPlan">5 → 15 秒</p><div class="color-proof-settings" id="colorProofSettings"><div class="row"><label for="ringLayout">色彩试样</label><select id="ringLayout"><option value="3" selected>M / Y · 3×3</option><option value="5">M / Y · 5×5</option><option value="7">C / M / Y · 单轴 7 格</option></select></div><div class="row"><label for="ringStep"><span id="ringStepCaption">色彩步进 (CC)</span></label><select id="ringStep"><option value="2">2</option><option value="5">5</option><option value="10" selected>10</option><option value="15">15</option><option value="20">20</option></select></div></div><div class="actions"><button id="strip" class="primary">曝光试条</button><button id="ring">色彩试印 · 9格</button></div></section>
+<section data-control-page="mask" class="hide"><p class="eyebrow">05 · DODGE & BURN</p><h2>遮挡与加光</h2><p class="intro">在投影画面直接拖动绘制。每道操作按局部时长叠加。</p><div class="row"><label for="maskTool">遮罩工具</label><select id="maskTool"><option value="none">不绘制</option><option value="dodge">遮挡 · 减曝光</option><option value="burn">加光 · 延长曝光</option></select></div><div class="row"><label for="seconds">局部时间 (s)</label><input id="seconds" type="number" min=".1" max="120" step=".1" value="2"></div><div class="row"><label for="radius">纸面笔刷半径 <span id="radiusval" class="value"></span></label><input class="range" id="radius" type="range" min=".015" max=".25" step=".005" value=".08"></div><div class="row"><label for="feather">羽化 <span class="value" id="featherVal"></span></label><input class="range" id="feather" type="range" min=".15" max="1" step=".05" value=".75"></div><div class="actions"><button id="undoMask">撤销遮罩</button><button id="clearMasks">清除遮罩</button></div><p id="masknote" class="small">在画面拖动绘制。</p><div class="mask-help"><span><i class="dodge"></i>减曝光</span><span><i class="burn"></i>加曝光</span></div></section>
+<section data-control-page="print" class="hide"><p class="eyebrow" id="paperProcess">06 · PROCESS RA-4</p><h2>曝光与显影</h2><p class="intro">曝光锁定此刻的参数与遮罩。显影后才获得相纸正片。</p><div id="printSummary"></div><div class="actions compact"><button id="paperMeterPrint" type="button" class="paper-meter">裁纸台 · ¥0.00</button></div><div class="actions"><button id="expose">曝光相纸</button><button id="develop" class="primary" disabled>显影 / 开灯</button></div><p id="latent" class="small">相纸尚未曝光。</p></section>
+<section data-control-page="finished" class="hide"><p class="eyebrow">FINISHED PRINT</p><h2>成片</h2><p class="intro" id="finishDescription">照片已经完成。可导出 PNG，原始文件不变。</p></section>
+<div id="exportArea" class="hide"><hr class="divider"><label class="surface-toggle hide" id="printSurfaceRow"><input id="printSurfaceExport" type="checkbox" checked> 导出保留相纸质感</label><div class="actions"><button id="export" class="primary" disabled>导出 PNG</button></div><p class="small">保存成片 · 不修改原文件</p></div>
+</aside></div>
+<div class="workdock"><div class="statusbar" id="statusbar"><div><span class="status-icon"></span><span id="status" role="status" aria-live="polite">请导入照片或选择内置测试靶</span></div><span class="meta" id="statusMeta">无需上传 · 本地处理</span></div>
+<div class="footnav"><button id="navBack" class="ghost" disabled><span>←</span><b>返回上一步</b></button><button id="navNext" class="primary" disabled><b>下一步</b><span>→</span></button></div>
+<footer><a href="#technical" id="techlink">技术依据与模型说明</a></footer></div><section class="technical-stats" aria-hidden="true"><canvas id="curve" width="900" height="250"></canvas><span id="iso"></span><span id="range"></span><span id="mtf"></span><button id="compare"></button><button id="reset"></button><select id="stage"><option value="scan">扫描仪</option><option value="paper">光学暗房</option></select></section>
+</div>
+<dialog id="paperLedgerDialog" aria-labelledby="paperLedgerTitle"><button id="closePaperLedger" type="button">关闭</button><h2 id="paperLedgerTitle">相纸裁切台</h2><p id="paperLedgerStock" class="small"></p><div class="ledger-controls"><label for="paperUnitPrice">模拟单价（¥ / 整张）</label><input id="paperUnitPrice" type="number" min="0" max="9999" step=".1" value="5"><label for="paperCutKind">预计裁切</label><select id="paperCutKind"><option value="strip">阶梯试条 · 一条</option><option value="ring">色彩试印 · 按格裁纸</option><option value="print">正式放大 · 整张</option></select></div><p id="paperLedgerPlan" class="ledger-summary"></p><div id="paperCutSheets" class="cut-sheets"></div><p id="paperLedgerTotal" class="ledger-summary"></p><div id="paperLedgerHistory" class="ledger-history"></div><p class="small">按实体尺寸规划直线裁切；深色为已使用，金色为本次裁片，绿色为可重复利用的余料。仅为暗房模拟耗材账本，不产生实际费用。</p></dialog>
+<dialog id="benchTimer" aria-labelledby="timerTitle"><div class="bench-timer"><p class="eyebrow">DARKROOM TIMER</p><h2 id="timerTitle"></h2><div class="timer-dial" id="timerLight" data-tone="lamp"><span id="timerClock"></span></div><div id="timerLabel"></div><progress id="timerProgress" max="1" value="0"></progress><p class="small" id="timerNote"></p><div class="actions"><button type="button" id="timerCancel" class="ghost">撤回此次操作</button><button type="button" id="timerSkip" class="primary">完成工序</button></div></div></dialog>
+<dialog id="technical"><button id="closeTech">关闭</button><article><h2>技术依据与模型边界</h2><p>项目源码：<a href="https://github.com/zhaohhhhah/filmlab-darkroom" target="_blank" rel="noreferrer">FilmLab Darkroom · GPL-3.0-or-later</a>；<a href="https://github.com/zhaohhhhah/filmlab-darkroom/blob/main/THIRD_PARTY.md" target="_blank" rel="noreferrer">第三方许可与署名</a>。</p><p>本地扫描仪输入 ICC：解析 RGB scnr 的 LUT8/LUT16 A2B 到 D50 PCS；用户自选配置文件仅存于当前浏览器的 IndexedDB，本机导入一次后按机型自动保留并可选择，原厂文件不上传、不内置；清除站点数据或使用无痕窗口可能需要重新导入。只有匹配所选机型和胶片介质的配置才可使用。实验模式将模拟透射信号按所选 Gamma 编码后输入 ICC，正片转换至显示色，负片使用宽色域线性透射密度再反相；实际设备 RGB 信号和原厂负片算法未标定，默认保留原有模型，不宣称复刻实机。</p><p>光面、半光面、绒面、珍珠面、哑光面和丝绸纹是通用纸面外观选项，不代表特定厂商每种相纸均有对应规格。相纸表面在显影后的整幅影像中用线性反射率近似：染料或银的漫反射，加上随纸面粗糙度变化的表面散射、微结构及方向性反光。光面和粗糙纸面对同一底层密度的暗部与对比度呈现不同；这些通用参数不等于任何厂家实测 Dmax 或 BRDF。表面模型不改变化学感光曲线，默认随成品 PNG 导出，可取消保留纸面输出无观赏光照的影像；裁纸台按不同纸面分别记账。扫描自动黑白场使用扫描器密度反演后的亮度 1% 与 99% 分位数、有上限的全局反差和中点修正，不独立拉伸三色、不替代胶片 H-D 或实机 ICC。固定色阶仍使用原定标，平直扫描保留旧模型。</p><p>暗房红光仅模拟工作环境，不参与底片投影或相纸曝光计算。实际彩色相纸通常要求全黑；黑白相纸安全灯应遵循厂家指定滤光条件。</p><p>使用公开厂家曲线的数字化结果，模拟过程与真实扫描校准不是同一件事。支持 RAW 传感器输入和 JPEG/PNG 兼容输入；三通道不能唯一还原真实光谱。胶片的 Status M 三通道 H-D 曲线按相对 18% 灰校准，超出数据范围夹紧。富士 Pro 400H 的第四感色层未单独建模。曝光滑块改变感光阶段，扫描曝光改变正片，不等价。</p><p>哈苏使用官方分辨率/Dmax/16-bit 规格与理想独立通道模型，没有实测光谱、MTF 或 FlexColor 色彩变换。Frontier 的 LED 光谱为论坛图表数字化、未验证，染料为代理拟合、Status M 用三个波段求解，光谱积分仅是实验近似，绝不是实机 ICC 或原厂算法。默认串色校正采用模拟 LED/染料响应上的独立感光密度标定，用有界二次逆映射恢复三通道密度后才反相；不根据照片本身强制匹配原始数码色彩。可选择原始光谱响应进行对照。颗粒为可调的确定性密度扰动，未用实测颗粒统计。正片映射采用共同的手动色调变换，不归属于任何品牌。</p><p>RAW：LibRaw WASM 在独立 Worker 内去马赛克、扣除黑电平并处理线性白点。对 PhysLight 44 个精确匹配的三通道机型，使用实测传感器光谱响应、D65 通道增益、16-bit 相机原生通道和每种胶片的感度曲线，直接估计感光层剂量；其余使用机型/文件色矩阵的 16-bit 线性 XYZ。关闭自动亮度与 gamma，最终 PNG 才 sRGB 编码。缺少光谱感度的 Pro 400H、反转片用线性 RGB 代理，不伪造数据。三刺激值无法复原真实光谱，绝对曝光未标定；RAW 支持依赖 LibRaw 机型与压缩格式。JPEG 仅是兼容入口。</p><details><summary>光谱资料许可原文 · CC BY-SA 4.0</summary><pre style="white-space:pre-wrap;font-size:11px">================================================================================
+        License for spektrafilm profiles, LUTs, and direct derivatives
+                          by Andrea Volpato
+            License: CC BY-SA 4.0 | Preamble v1.1 (2026-05-28)
+================================================================================
+
+
+This license applies to the original spektrafilm profiles that can be found at
+https://github.com/andreavolpato/spektrafilm, in the subfolder
+src/spektrafilm/data/profiles, and to all direct derivatives of the profiles,
+such as copies in other projects, LUTs, or any other format that encodes the
+same content.
+
+LUTs and similar artifacts are interpreted as direct encodings of the
+information in the original profiles. I chose not to release them under GPLv3
+because GPL's software-shaped "derivative work" model fits LUTs poorly and would
+have made adoption more difficult. CC BY-SA 4.0 preserves the same share-alike
+spirit in a form that matches how creative-grading assets are actually handled.
+
+Please do not modify this file. Changes to profiles and LUTs should be tracked
+in a separate CHANGELOG.txt file shipped with them. A copy of this license is
+available at:
+https://github.com/andreavolpato/spektrafilm/blob/main/SPEKTRAFILM_LICENSE.txt
+
+---
+
+A note before the legal text.
+
+spektrafilm is a film-emulation project, designed in the open, given away
+freely, and made to stay that way. Use it on anything. Share it widely. Build
+on it. The works you make are yours, completely.
+
+What follows is the full text of the Creative Commons Attribution-ShareAlike
+4.0 International Public License (CC BY-SA 4.0). It is the legal floor. The
+spirit it exists to protect, in three lines:
+
+  - Free use forever, on any production, of any size.
+  - Full credit to the source, on every copy and every derivative.
+  - No parasitism.
+
+
+--------------------------------------------------------------------------------
+WHAT YOU CAN DO
+--------------------------------------------------------------------------------
+
+Use these profiles and LUTs freely to grade anything - personal, educational,
+or commercial; small project or feature film; any platform, any deliverable.
+The works you make are yours. No royalties. No copyleft on your finished film
+or photograph. No obligation flowing to your distributor, broadcaster, or
+audience.
+
+Share the files freely with friends, collaborators, vendors, and post houses.
+
+Modify, remix, regrade, recombine. Modified profiles or LUTs must stay
+CC BY-SA 4.0 and credit spektrafilm.
+
+
+--------------------------------------------------------------------------------
+ATTRIBUTION - ALWAYS, EVERYWHERE, FOREVER
+--------------------------------------------------------------------------------
+
+Every copy, redistribution, modification, or derivative of these files - in
+any format, in any context, across any chain of hands - must preserve:
+
+  - Andrea Volpato, named as the original author.
+  - https://github.com/andreavolpato/spektrafilm, as the canonical source.
+  - The CC BY-SA 4.0 license notice (this file, or a link to it).
+  - A note that the file has been modified, if it has, and by whom.
+
+This applies whether the LUT is shipped inside a .cube header, an ICC profile
+field, an app's About screen, a paid plugin, a derived .3dl, training-data
+documentation, or anywhere else. The form can vary; the information cannot
+disappear.
+
+Removing or hiding this information ends the license grant immediately
+(CC BY-SA 4.0, Section 6(a)).
+
+
+--------------------------------------------------------------------------------
+SUGGESTED ATTRIBUTION TEXT
+--------------------------------------------------------------------------------
+
+For unmodified files:
+
+    spektrafilm by Andrea Volpato
+    https://github.com/andreavolpato/spektrafilm
+    Licensed CC BY-SA 4.0
+
+For modified files:
+
+    Derived from spektrafilm by Andrea Volpato
+    https://github.com/andreavolpato/spektrafilm
+    Licensed CC BY-SA 4.0
+    Modified by [your name].
+
+
+--------------------------------------------------------------------------------
+WHAT I ASK, BEYOND THE LEGAL FLOOR
+--------------------------------------------------------------------------------
+
+These are not legal requirements. They are the spirit of the project, stated
+plainly, so nobody has to guess.
+
+  - Keep this file unchanged when sharing profiles/LUTs, and if changes were
+    made describe them in a file CHANGELOG.txt shipped together with this
+    license.
+
+  - Credit spektrafilm in the human layer too - project docs, about pages,
+    credits, breakdowns. Not required on a finished film or photograph, but
+    appreciated wherever it's natural.
+
+  - Don't use "spektrafilm" or my name in product branding without asking.
+    The license covers the files; the name is not part of that grant.
+    Factual reference is welcome and even encouraged, for example "graded with
+    spektrafilm", or "this app uses spektrafilm LUTs".
+
+  - Paid apps and tools that add real value are welcome. Charge for what you
+    built - UI, performance, support, a service. Please don't repackage the
+    LUTs themselves as a paid LUT pack: CC BY-SA technically allows it, but
+    that's not the spirit of the project, and any buyer can legally
+    redistribute for free anyway.
+
+  - Please don't train commercial AI models on the LUTs or their outputs.
+    CC BY-SA doesn't forbid this, but it is asked. Models that approximate
+    or replace the spektrafilm look defeat the purpose of giving these away
+    freely. Non-commercial research training is fine.
+
+
+--------------------------------------------------------------------------------
+CONTACT
+--------------------------------------------------------------------------------
+
+GitHub Issues or Discussions on the spektrafilm repository.
+
+For private inquiries about commercial licensing, name use, or custom work,
+write to andrea.volpato@outlook.com.
+
+
+--------------------------------------------------------------------------------
+A small thank you
+--------------------------------------------------------------------------------
+
+If spektrafilm finds its way into your work, that is already the reward. If
+you want to credit it generously, share what you made, or just say hi, please do
+not hesitate. Make beautiful images.
+
+                                                              Andrea Volpato
+
+
+================================================================================
+END OF SPEKTRAFILM PREAMBLE  -  BEGIN CC BY-SA 4.0 LICENSE TEXT (verbatim)
+================================================================================
+
+
+By exercising the Licensed Rights (defined below), You accept and agree
+to be bound by the terms and conditions of this Creative Commons
+Attribution-ShareAlike 4.0 International Public License ("Public
+License"). To the extent this Public License may be interpreted as a
+contract, You are granted the Licensed Rights in consideration of Your
+acceptance of these terms and conditions, and the Licensor grants You
+such rights in consideration of benefits the Licensor receives from
+making the Licensed Material available under these terms and
+conditions.
+
+
+Section 1 -- Definitions.
+
+  a. Adapted Material means material subject to Copyright and Similar
+     Rights that is derived from or based upon the Licensed Material
+     and in which the Licensed Material is translated, altered,
+     arranged, transformed, or otherwise modified in a manner requiring
+     permission under the Copyright and Similar Rights held by the
+     Licensor. For purposes of this Public License, where the Licensed
+     Material is a musical work, performance, or sound recording,
+     Adapted Material is always produced where the Licensed Material is
+     synched in timed relation with a moving image.
+
+  b. Adapter's License means the license You apply to Your Copyright
+     and Similar Rights in Your contributions to Adapted Material in
+     accordance with the terms and conditions of this Public License.
+
+  c. BY-SA Compatible License means a license listed at
+     creativecommons.org/compatiblelicenses, approved by Creative
+     Commons as essentially the equivalent of this Public License.
+
+  d. Copyright and Similar Rights means copyright and/or similar rights
+     closely related to copyright including, without limitation,
+     performance, broadcast, sound recording, and Sui Generis Database
+     Rights, without regard to how the rights are labeled or
+     categorized. For purposes of this Public License, the rights
+     specified in Section 2(b)(1)-(2) are not Copyright and Similar
+     Rights.
+
+  e. Effective Technological Measures means those measures that, in the
+     absence of proper authority, may not be circumvented under laws
+     fulfilling obligations under Article 11 of the WIPO Copyright
+     Treaty adopted on December 20, 1996, and/or similar international
+     agreements.
+
+  f. Exceptions and Limitations means fair use, fair dealing, and/or
+     any other exception or limitation to Copyright and Similar Rights
+     that applies to Your use of the Licensed Material.
+
+  g. License Elements means the license attributes listed in the name
+     of a Creative Commons Public License. The License Elements of this
+     Public License are Attribution and ShareAlike.
+
+  h. Licensed Material means the artistic or literary work, database,
+     or other material to which the Licensor applied this Public
+     License.
+
+  i. Licensed Rights means the rights granted to You subject to the
+     terms and conditions of this Public License, which are limited to
+     all Copyright and Similar Rights that apply to Your use of the
+     Licensed Material and that the Licensor has authority to license.
+
+  j. Licensor means the individual(s) or entity(ies) granting rights
+     under this Public License.
+
+  k. Share means to provide material to the public by any means or
+     process that requires permission under the Licensed Rights, such
+     as reproduction, public display, public performance, distribution,
+     dissemination, communication, or importation, and to make material
+     available to the public including in ways that members of the
+     public may access the material from a place and at a time
+     individually chosen by them.
+
+  l. Sui Generis Database Rights means rights other than copyright
+     resulting from Directive 96/9/EC of the European Parliament and of
+     the Council of 11 March 1996 on the legal protection of databases,
+     as amended and/or succeeded, as well as other essentially
+     equivalent rights anywhere in the world.
+
+  m. You means the individual or entity exercising the Licensed Rights
+     under this Public License. Your has a corresponding meaning.
+
+
+Section 2 -- Scope.
+
+  a. License grant.
+
+       1. Subject to the terms and conditions of this Public License,
+          the Licensor hereby grants You a worldwide, royalty-free,
+          non-sublicensable, non-exclusive, irrevocable license to
+          exercise the Licensed Rights in the Licensed Material to:
+
+            a. reproduce and Share the Licensed Material, in whole or
+               in part; and
+
+            b. produce, reproduce, and Share Adapted Material.
+
+       2. Exceptions and Limitations. For the avoidance of doubt, where
+          Exceptions and Limitations apply to Your use, this Public
+          License does not apply, and You do not need to comply with
+          its terms and conditions.
+
+       3. Term. The term of this Public License is specified in Section
+          6(a).
+
+       4. Media and formats; technical modifications allowed. The
+          Licensor authorizes You to exercise the Licensed Rights in
+          all media and formats whether now known or hereafter created,
+          and to make technical modifications necessary to do so. The
+          Licensor waives and/or agrees not to assert any right or
+          authority to forbid You from making technical modifications
+          necessary to exercise the Licensed Rights, including
+          technical modifications necessary to circumvent Effective
+          Technological Measures. For purposes of this Public License,
+          simply making modifications authorized by this Section 2(a)
+          (4) never produces Adapted Material.
+
+       5. Downstream recipients.
+
+            a. Offer from the Licensor -- Licensed Material. Every
+               recipient of the Licensed Material automatically
+               receives an offer from the Licensor to exercise the
+               Licensed Rights under the terms and conditions of this
+               Public License.
+
+            b. Additional offer from the Licensor -- Adapted Material.
+               Every recipient of Adapted Material from You
+               automatically receives an offer from the Licensor to
+               exercise the Licensed Rights in the Adapted Material
+               under the conditions of the Adapter's License You apply.
+
+            c. No downstream restrictions. You may not offer or impose
+               any additional or different terms or conditions on, or
+               apply any Effective Technological Measures to, the
+               Licensed Material if doing so restricts exercise of the
+               Licensed Rights by any recipient of the Licensed
+               Material.
+
+       6. No endorsement. Nothing in this Public License constitutes or
+          may be construed as permission to assert or imply that You
+          are, or that Your use of the Licensed Material is, connected
+          with, or sponsored, endorsed, or granted official status by,
+          the Licensor or others designated to receive attribution as
+          provided in Section 3(a)(1)(A)(i).
+
+  b. Other rights.
+
+       1. Moral rights, such as the right of integrity, are not
+          licensed under this Public License, nor are publicity,
+          privacy, and/or other similar personality rights; however, to
+          the extent possible, the Licensor waives and/or agrees not to
+          assert any such rights held by the Licensor to the limited
+          extent necessary to allow You to exercise the Licensed
+          Rights, but not otherwise.
+
+       2. Patent and trademark rights are not licensed under this
+          Public License.
+
+       3. To the extent possible, the Licensor waives any right to
+          collect royalties from You for the exercise of the Licensed
+          Rights, whether directly or through a collecting society
+          under any voluntary or waivable statutory or compulsory
+          licensing scheme. In all other cases the Licensor expressly
+          reserves any right to collect such royalties.
+
+
+Section 3 -- License Conditions.
+
+Your exercise of the Licensed Rights is expressly made subject to the
+following conditions.
+
+  a. Attribution.
+
+       1. If You Share the Licensed Material (including in modified
+          form), You must:
+
+            a. retain the following if it is supplied by the Licensor
+               with the Licensed Material:
+
+                 i. identification of the creator(s) of the Licensed
+                    Material and any others designated to receive
+                    attribution, in any reasonable manner requested by
+                    the Licensor (including by pseudonym if
+                    designated);
+
+                ii. a copyright notice;
+
+               iii. a notice that refers to this Public License;
+
+                iv. a notice that refers to the disclaimer of
+                    warranties;
+
+                 v. a URI or hyperlink to the Licensed Material to the
+                    extent reasonably practicable;
+
+            b. indicate if You modified the Licensed Material and
+               retain an indication of any previous modifications; and
+
+            c. indicate the Licensed Material is licensed under this
+               Public License, and include the text of, or the URI or
+               hyperlink to, this Public License.
+
+       2. You may satisfy the conditions in Section 3(a)(1) in any
+          reasonable manner based on the medium, means, and context in
+          which You Share the Licensed Material. For example, it may be
+          reasonable to satisfy the conditions by providing a URI or
+          hyperlink to a resource that includes the required
+          information.
+
+       3. If requested by the Licensor, You must remove any of the
+          information required by Section 3(a)(1)(A) to the extent
+          reasonably practicable.
+
+  b. ShareAlike.
+
+     In addition to the conditions in Section 3(a), if You Share
+     Adapted Material You produce, the following conditions also apply.
+
+       1. The Adapter's License You apply must be a Creative Commons
+          license with the same License Elements, this version or
+          later, or a BY-SA Compatible License.
+
+       2. You must include the text of, or the URI or hyperlink to, the
+          Adapter's License You apply. You may satisfy this condition
+          in any reasonable manner based on the medium, means, and
+          context in which You Share Adapted Material.
+
+       3. You may not offer or impose any additional or different terms
+          or conditions on, or apply any Effective Technological
+          Measures to, Adapted Material that restrict exercise of the
+          rights granted under the Adapter's License You apply.
+
+
+Section 4 -- Sui Generis Database Rights.
+
+Where the Licensed Rights include Sui Generis Database Rights that
+apply to Your use of the Licensed Material:
+
+  a. for the avoidance of doubt, Section 2(a)(1) grants You the right
+     to extract, reuse, reproduce, and Share all or a substantial
+     portion of the contents of the database;
+
+  b. if You include all or a substantial portion of the database
+     contents in a database in which You have Sui Generis Database
+     Rights, then the database in which You have Sui Generis Database
+     Rights (but not its individual contents) is Adapted Material,
+     including for purposes of Section 3(b); and
+
+  c. You must comply with the conditions in Section 3(a) if You Share
+     all or a substantial portion of the contents of the database.
+
+For the avoidance of doubt, this Section 4 supplements and does not
+replace Your obligations under this Public License where the Licensed
+Rights include other Copyright and Similar Rights.
+
+
+Section 5 -- Disclaimer of Warranties and Limitation of Liability.
+
+  a. UNLESS OTHERWISE SEPARATELY UNDERTAKEN BY THE LICENSOR, TO THE
+     EXTENT POSSIBLE, THE LICENSOR OFFERS THE LICENSED MATERIAL AS-IS
+     AND AS-AVAILABLE, AND MAKES NO REPRESENTATIONS OR WARRANTIES OF
+     ANY KIND CONCERNING THE LICENSED MATERIAL, WHETHER EXPRESS,
+     IMPLIED, STATUTORY, OR OTHER. THIS INCLUDES, WITHOUT LIMITATION,
+     WARRANTIES OF TITLE, MERCHANTABILITY, FITNESS FOR A PARTICULAR
+     PURPOSE, NON-INFRINGEMENT, ABSENCE OF LATENT OR OTHER DEFECTS,
+     ACCURACY, OR THE PRESENCE OR ABSENCE OF ERRORS, WHETHER OR NOT
+     KNOWN OR DISCOVERABLE. WHERE DISCLAIMERS OF WARRANTIES ARE NOT
+     ALLOWED IN FULL OR IN PART, THIS DISCLAIMER MAY NOT APPLY TO YOU.
+
+  b. TO THE EXTENT POSSIBLE, IN NO EVENT WILL THE LICENSOR BE LIABLE
+     TO YOU ON ANY LEGAL THEORY (INCLUDING, WITHOUT LIMITATION,
+     NEGLIGENCE) OR OTHERWISE FOR ANY DIRECT, SPECIAL, INDIRECT,
+     INCIDENTAL, CONSEQUENTIAL, PUNITIVE, EXEMPLARY, OR OTHER LOSSES,
+     COSTS, EXPENSES, OR DAMAGES ARISING OUT OF THIS PUBLIC LICENSE OR
+     USE OF THE LICENSED MATERIAL, EVEN IF THE LICENSOR HAS BEEN
+     ADVISED OF THE POSSIBILITY OF SUCH LOSSES, COSTS, EXPENSES, OR
+     DAMAGES. WHERE A LIMITATION OF LIABILITY IS NOT ALLOWED IN FULL OR
+     IN PART, THIS LIMITATION MAY NOT APPLY TO YOU.
+
+  c. The disclaimer of warranties and limitation of liability provided
+     above shall be interpreted in a manner that, to the extent
+     possible, most closely approximates an absolute disclaimer and
+     waiver of all liability.
+
+
+Section 6 -- Term and Termination.
+
+  a. This Public License applies for the term of the Copyright and
+     Similar Rights licensed here. However, if You fail to comply with
+     this Public License, then Your rights under this Public License
+     terminate automatically.
+
+  b. Where Your right to use the Licensed Material has terminated under
+     Section 6(a), it reinstates:
+
+       1. automatically as of the date the violation is cured, provided
+          it is cured within 30 days of Your discovery of the
+          violation; or
+
+       2. upon express reinstatement by the Licensor.
+
+     For the avoidance of doubt, this Section 6(b) does not affect any
+     right the Licensor may have to seek remedies for Your violations
+     of this Public License.
+
+  c. For the avoidance of doubt, the Licensor may also offer the
+     Licensed Material under separate terms or conditions or stop
+     distributing the Licensed Material at any time; however, doing so
+     will not terminate this Public License.
+
+  d. Sections 1, 5, 6, 7, and 8 survive termination of this Public
+     License.
+
+
+Section 7 -- Other Terms and Conditions.
+
+  a. The Licensor shall not be bound by any additional or different
+     terms or conditions communicated by You unless expressly agreed.
+
+  b. Any arrangements, understandings, or agreements regarding the
+     Licensed Material not stated herein are separate from and
+     independent of the terms and conditions of this Public License.
+
+
+Section 8 -- Interpretation.
+
+  a. For the avoidance of doubt, this Public License does not, and
+     shall not be interpreted to, reduce, limit, restrict, or impose
+     conditions on any use of the Licensed Material that could lawfully
+     be made without permission under this Public License.
+
+  b. To the extent possible, if any provision of this Public License is
+     deemed unenforceable, it shall be automatically reformed to the
+     minimum extent necessary to make it enforceable. If the provision
+     cannot be reformed, it shall be severed from this Public License
+     without affecting the enforceability of the remaining terms and
+     conditions.
+
+  c. No term or condition of this Public License will be waived and no
+     failure to comply consented to unless expressly agreed to by the
+     Licensor.
+
+  d. Nothing in this Public License constitutes or may be interpreted
+     as a limitation upon, or waiver of, any privileges and immunities
+     that apply to the Licensor or You, including from the legal
+     processes of any jurisdiction or authority.
+
+
+=======================================================================
+
+Creative Commons is not a party to its public licenses. Notwithstanding,
+Creative Commons may elect to apply one of its public licenses to material it
+publishes and in those instances will be considered the "Licensor." The text
+of the Creative Commons public licenses is dedicated to the public domain
+under the CC0 Public Domain Dedication. Except for the limited purpose of
+indicating that material is shared under a Creative Commons public license or
+as otherwise permitted by the Creative Commons policies published at
+creativecommons.org/policies, Creative Commons does not authorize the use of
+the trademark "Creative Commons" or any other trademark or logo of Creative
+Commons without its prior written consent including, without limitation, in
+connection with any unauthorized modifications to any of its public licenses
+or any other arrangements, understandings, or agreements concerning use of
+licensed material. For the avoidance of doubt, this paragraph does not form
+part of the public licenses.
+
+Creative Commons may be contacted at creativecommons.org.
+</pre></details><p>开放光谱印相：Andrea Volpato 的 <a href="https://github.com/andreavolpato/spektrafilm" target="_blank" rel="noreferrer">Spektrafilm</a> 光谱数据，CC BY-SA 4.0，来自 <a href="https://github.com/darktable-org/darktable-spektrafilm/tree/b15cfe18fb35ec15084f78c986b0ebc730338e6e" target="_blank" rel="noreferrer">darktable 数据包 0.3.3</a>。选取同名 7 款负片、3 款光学相纸的未改数值子集；<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">许可证</a>。对 380–780nm 的 81 波段做染料透射、通用二向色滤片、相纸感度曝光和 D50 观片反射积分。使用三维查找表加快浏览器运算，可用原三通道印相对照。显影层间作用采用有界的相对曝光抑制近似，保留中性曝光，不是 Spektrafilm 的完整 DIR 或空间扩散实现。底片预览及扫描保留原设备模型，光谱印相把已有三通道底片密度映射回公开染料曲线。无真实灯头光谱、扫描厂商专有算法或实机标定；支持组合以界面选项为准。</p><p>放大机灯头：Beseler Dichro 45S（0–200 CC 三色）、Durst CLS 605（0–130 刻度）、JOBO C 7700（C/Y 0–200 CC、M 0–170 CC）；可按所选画幅选择合适的灯头。Durst 手册给出约 30 刻度对应 Kodak 50 滤色单位，在这里使用比例近似。各灯头上电均为 0/0/0；共同的内部参考仍相当于 Kodak 0C/80M/80Y，用于相对曝光计算，不是厂商实测光谱、色温或中性滤色设置。不同灯头刻度和实际滤光须通过试印确认。<a href="https://www.beselerphoto.com/light-sources/" target="_blank" rel="noreferrer">Beseler 灯头资料</a>；<a href="https://www.jollinger.com/photo/cam-coll/manuals/enlargers/durst/Durst_M605.pdf#page=10" target="_blank" rel="noreferrer">Durst M605 手册</a>；<a href="https://durst.loremi.com/curiosity/jobo_lpl.pdf#page=20" target="_blank" rel="noreferrer">JOBO 厂家目录</a>。同一局部色彩试印每格实际计算纸密度并独立裁纸。</p><p>光学暗房独立于扫描仪：负片透射率 × 三色滤光 × 时间 × 光圈 × 局部遮挡/加光 → 相纸感光曲线 → 反射率。Kodak E-4070、E-4021、Fujifilm AF3-212E 的曲线手工估读，Status A 并非严格显示器 RGB，未模拟实测放大机光谱和相纸染料串扰。放大倍率按薄透镜延伸系数相对 8× 归一，并按底片与相纸真实尺寸计算投影、裁切和留白。放大镜头为通用覆盖类别，按薄透镜共轭距离计算机头高度；同倍率、光圈与焦点时不伪造镜头 MTF 或暗角。对焦投影、原生局部放大镜与印相均使用同一物理弥散圈近似透射率模糊，不是特定镜头实测 MTF。<a href="https://business.kodakmoments.com/sites/default/files/files/products/e4070.pdf" target="_blank" rel="noreferrer">Kodak 相纸资料</a>；<a href="https://nij.nikon.com/cms/support/manual/scanner/LS9000ED_%2810%2905.pdf" target="_blank" rel="noreferrer">Nikon 9000 ED</a>；<a href="https://epson.com/For-Work/Scanners/Photo-and-Graphics/Epson-Perfection-V850-Pro-Photo-Scanner/p/B11B224201" target="_blank" rel="noreferrer">Epson V850</a>；<a href="https://epson.com/For-Home/Scanners/Photo-Scanners/Epson-Perfection-V600-Photo-Scanner/p/B11B198011" target="_blank" rel="noreferrer">Epson V600</a>。</p><p>相纸资料：<a href="https://business.kodakmoments.com/sites/default/files/files/products/paper-endura-techpub-e4070.pdf" target="_blank" rel="noreferrer">Kodak ENDURA Premier E-4070 p.4</a>；<a href="https://125px.com/docs/paper/kodak/e4021.pdf" target="_blank" rel="noreferrer">Kodak PORTRA / SUPRA ENDURA E-4021 p.7（厂家资料镜像）</a>；<a href="https://www.allprints.it/files_download/Crystal_Archive_Paper_DP_II.pdf" target="_blank" rel="noreferrer">FUJIFILM AF3-212E p.4（厂家资料镜像；激光 CP-48S 曝光，光学放大时仅作相对曲线实验代理）</a>；<a href="https://www.ilfordphoto.com/wp/wp-content/uploads/2021/01/MULTIGRADE-RC-Papers-J20.pdf" target="_blank" rel="noreferrer">ILFORD RC DELUXE p.2–3</a>；<a href="https://www.ilfordphoto.com/amfile/file/download/file/1748/product/732/" target="_blank" rel="noreferrer">ILFORD FB CLASSIC p.1–2</a>。相纸相对 log H 曲线逐通道以灰点归一；并非相纸批次、真实灯头光谱或绝对照度标定。</p><p>扫描色阶：标准模式基于同一胶片、同一扫描仪模型的未曝光片基、18% 灰和 90% 漫反射白的相对密度响应校准，超过白点有柔和高光压缩。保留原平直模式。没有对图像强制直方图拉伸，也不冒充厂商软件实测 ICC。暗房计时和药浴顺序为加速工序示意，曝光剂量由设定的秒数决定，未模拟真实冲洗化学动力学。照片始终在浏览器内处理；不会上传，原文件不修改。输出为 8-bit sRGB PNG，暂不支持真实工艺推拉、逐通道实测光谱/扫描 ICC。</p><ul><li>胶片数据：<a href="https://github.com/OwlMightyCh/film-scan-calibration" target="_blank" rel="noreferrer">Film Scan Calibration by OwlMightyCh</a>，<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>。本项目对曲线做单调校正、光谱重采样和权重归一。</li><li><a href="https://cdn.hasselblad.com/manuals/flextight/uk_x5_x1_datasheet_v4.pdf" target="_blank" rel="noreferrer">Hasselblad X1/X5 官方规格</a></li><li><a href="https://www.photolabdigital.com/fuji_frontier355_375_en%5B1%5D.pdf" target="_blank" rel="noreferrer">FUJIFILM Frontier 355/375 (SP-3000) 技术资料</a>（厂家资料镜像）</li><li><a href="https://discuss.pixls.us/t/input-color-profile-to-use-for-negatives/20271/13" target="_blank" rel="noreferrer">Frontier 光谱图的原始论坛出处（未验证）</a></li></ul><p>黑白：Acros II D-76 7 分钟、Tri-X D-76 8 分钟的厂家曲线与光谱感度为手工估读；Multigrade RC Deluxe 与 FB Classic 依据厂商各反差等级的感光曲线及 ISO P 相对速度。反转片按公开 Status A 下降曲线直接呈现透射率；拍立得 Instax Mini / FP-100C 按厂家直接正片曲线呈现反射率。均为相对曝光校准，非拍摄或冲扫实测色彩匹配。</p><p><a href="https://github.com/wetadigital/physlight" target="_blank" rel="noreferrer">PhysLight 实测相机光谱（Apache-2.0）</a> · <a href="https://www.libraw.org/" target="_blank" rel="noreferrer">LibRaw</a> · <a href="https://www.ilfordphoto.com/amfile/file/download/file/1954/product/1696/" target="_blank" rel="noreferrer">ILFORD 相纸数据</a> · <a href="https://noritsurepairs.com/wp-content/uploads/2017/08/Noritsu-HS-1800-FilmScanner.pdf" target="_blank" rel="noreferrer">Noritsu</a> · <a href="https://downloads.plustek.com/downloads/english/leaflet/ALLAE-11700.pdf" target="_blank" rel="noreferrer">Plustek</a></p><p>相机原生通道/XYZ 是线性去马赛克信号，不是 JPEG；但仅有相机三刺激值，依然存在同色异谱误差。没有 RAW 实物/扫描样片的独立测量校准。CMF 与 D65：Colour-science 0.4.6（CIE 1931 2° 与 D65 标准数据）。</p><p>胶片纹理：按实际片门尺寸生成可重复、随输出像素面积平均的两尺度密度颗粒；颗粒强度随显影密度与胶卷型号变化，黑白为共同银盐纹理。高光漫射在感光曝光进入特性曲线前模拟片基回散射，不是成片滤镜。关闭高光漫射并将颗粒设为零可恢复无纹理模式。相关尺寸、强度和扩散系数是物理启发的相对估计，不是厂家实测批次颗粒或防晕层标定。</p><p>放大镜头为通用名义焦距与画幅覆盖模型；薄透镜共轭 u=f(1+1/M)、v=f(1+M) 用于镜头及机头距离。调焦放大镜使用原始 RAW/RGB 局部底片透射率与实际印相相同的弥散核；未标定具体镜头的光谱、像差或 MTF。</p></article>
+</dialog>
+<script>/*__SCRIPT_0__*/</script>
+<script>/*__SCRIPT_1__*/</script>
+<script>/*__SCRIPT_2__*/</script>
+<script>/*__SCRIPT_3__*/</script>
+<script>/*__SCRIPT_4__*/</script>
+<script>/*__SCRIPT_5__*/</script>
+<script>/*__SCRIPT_6__*/</script>
+<script>/*__SCRIPT_7__*/</script>
+<script>/*__SCRIPT_8__*/</script>
+</body></html>

@@ -1,0 +1,1 @@
+2026-12-27: selected seven exact-name colour negative profiles and three optical colour paper profiles from darktable-spektrafilm commit b15cfe18fb35ec15084f78c986b0ebc730338e6e, extracted relevant unmodified numerical fields and minified JSON. Retained copyright, attribution and licence. No direct changes to numerical data.
